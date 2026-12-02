@@ -19,8 +19,9 @@ end
 ltime::Float64=0.0
 function etime()
   newt=time()
-  string(round(newt-ltime;digits=5),"s")
+  res=string(round(newt-ltime;digits=5),"s")
   global ltime=newt
+  res
 end
 
 function iroot(n,k=2)
@@ -339,7 +340,7 @@ function SquareHensel(f::Pol{<:Union{Integer,Rational}}, t)
 #   xprint("g=",g)
     g,cor1,cor2=gcdx(g,dis)
 #   xprintln(" dis=",dis," g=",g," cor1=",cor1," cor2=",cor2)
-    rep*=cor1
+    rep.*=cor1
     push!(rep, cor2)
   end
 # for (i,u) in pairs(rep) xprintln("rep[$i]=",rep[i]) end

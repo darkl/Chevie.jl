@@ -106,9 +106,9 @@ LaurentPolynomials.valuation(c::Rational{<:Integer},p::Integer)=
 reduction  of `z` mod.  `p`, an element  of some extension  `𝔽_{pʳ}` of the
 prime field `𝔽ₚ`.
 
-```julia_repl
+```julia-repl
 julia> FFE{3}(E(7))
-Z₇₂₉¹⁰⁴
+FFE{3}: Z₇₂₉¹⁰⁴
 ```
 """
 function FiniteFields.FFE{p}(c::Cyc)where p
@@ -179,18 +179,6 @@ function abelian_invariants(G::Group)
   order.(abelian_gens(G))
 end
 
-function Base.intersect(G::PermGroup, H::PermGroup)
-  if min(length(G),length(H))<=104000 
-    invoke(Base.intersect,Tuple{Group,Group},G,H) # horrible implementation
-  else
-    m=Base.get_extension(Chevie,:Gap4)
-    if isnothing(m)
-       error("*** too large intersect($G,$H)\n",
-           "need Gap4.intersect; do 'using GAP' to make extension available") 
-    end
-    m.intersect(G,H)
-  end
-end
 """
 `parent(W::Group)`
 

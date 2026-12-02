@@ -325,6 +325,7 @@ function UnipotentCharacters(t::TypeIrred)
       s[:parameterExponents]*=a
       s[:eigenvalue]^=a
       if s[:cuspidalName]=="" s[:cuspidalName]="Id" end
+# next line iswrong but allows FindCuspidalInParent to work
       s[:cuspidalName]=join(fill(s[:cuspidalName],a),"\\otimes ")
     end
   end
@@ -542,35 +543,33 @@ UnipotentCharacters(B₂)
 │.2 │ 5  qΦ₄/2  q²   (01,2)     1   -,+│
 │B₂ │ 6 qΦ₁²/2   0   (012,)    -1   -,-│
 └───┴──────────────────────────────────┘
-```
 
-```julia-rep1
 julia> xdisplay(uc;byfamily=true)
-┌────┬──────────────────────────────────┐
-│γ   │n₀ Deg(γ) Feg   Symbol Fr(γ) label│
-├────┼──────────────────────────────────┤
-│11. │ 1  qΦ₄/2  q²   (12,0)     1   +,-│
-│1.1ˢ│ 2 qΦ₂²/2 qΦ₄   (02,1)     1   +,+│
-│.2  │ 5  qΦ₄/2  q²   (01,2)     1   -,+│
-│B₂  │ 6 qΦ₁²/2   0   (012,)    -1   -,-│
-├────┼──────────────────────────────────┤
-│2.  │ 4      1   1     (2,)     1      │
-├────┼──────────────────────────────────┤
-│.11 │ 3     q⁴  q⁴ (012,12)     1      │
-└────┴──────────────────────────────────┘
+\u200B┌────┬──────────────────────────────────┐
+\u200B│γ   │n₀ Deg(γ) Feg   Symbol Fr(γ) label│
+\u200B├────┼──────────────────────────────────┤
+\u200B│11. │ 1  qΦ₄/2  q²   (12,0)     1   +,-│
+\u200B│1.1ˢ│ 2 qΦ₂²/2 qΦ₄   (02,1)     1   +,+│
+\u200B│.2  │ 5  qΦ₄/2  q²   (01,2)     1   -,+│
+\u200B│B₂  │ 6 qΦ₁²/2   0   (012,)    -1   -,-│
+\u200B├────┼──────────────────────────────────┤
+\u200B│2.  │ 4      1   1     (2,)     1      │
+\u200B├────┼──────────────────────────────────┤
+\u200B│.11 │ 3     q⁴  q⁴ (012,12)     1      │
+\u200B└────┴──────────────────────────────────┘
 
 julia> xdisplay(uc;cols=[1,4])
-UnipotentCharacters(B₂)
-┌───┬───────────┐
-│γ  │n₀   Symbol│
-├───┼───────────┤
-│11.│ 1   (12,0)│
-│1.1│ 2   (02,1)│
-│.11│ 3 (012,12)│
-│2. │ 4     (2,)│
-│.2 │ 5   (01,2)│
-│B₂ │ 6   (012,)│
-└───┴───────────┘
+\u200BUnipotentCharacters(B₂)
+\u200B┌───┬───────────┐
+\u200B│γ  │n₀   Symbol│
+\u200B├───┼───────────┤
+\u200B│11.│ 1   (12,0)│
+\u200B│1.1│ 2   (02,1)│
+\u200B│.11│ 3 (012,12)│
+\u200B│2. │ 4     (2,)│
+\u200B│.2 │ 5   (01,2)│
+\u200B│B₂ │ 6   (012,)│
+\u200B└───┴───────────┘
 ```
 """
 function UnipotentCharacters(WF::Spets)
@@ -1342,12 +1341,16 @@ characters.  The  character  `λ`  is  given  as  its  index  in the list of
 unipotent  characters. If `d` was given as  an integer, it is returned as a
 `Root1` representing `E(d)`.
 
-If  the keyword  `proper=true` is  given, only  the data  where `LF!=W` (or
+For a  given `d`, the pairs `(levi=LF,cuspidal=λ)` are called `d`-cuspidal
+pairs.
+
+If  the keyword `proper=true`  is given, only  the tuples where `LF!=W` (or
 equivalently `ad>0`) are returned.
 
 If  `d` is omitted, data  for all `d` orders  of eigenvalues of elements of
 `W`  is returned. If in addition  the keyword argument `all=true` is given,
-data for all eigenvalues of elements of `W` is returned.
+data  for all eigenvalues of elements of `W`  is returned --- a pair may be
+cuspidal for some `E(d)^i` while not cuspidal for `E(d)`.
 
 ```julia-repl
 julia> cuspidal_data(coxgroup(:F,4),1)
@@ -1369,6 +1372,14 @@ julia> cuspidal_data(complex_reflection_group(4),3)
  (levi = G₄, cuspidal = 7, d = ζ₃)
  (levi = G₄, cuspidal = 10, d = ζ₃)
  (levi = G₄₍₎=Φ₁Φ′₃, cuspidal = 1, d = ζ₃)
+
+julia> cuspidal_data(crg(4),E(3,2))
+5-element Vector{@NamedTuple{levi::Spets{PRSG{Cyc{Rational{Int64}}, Int16}}, cuspidal::Int64, d::Root1}}:
+ (levi = G₄, cuspidal = 2, d = ζ₃²)
+ (levi = G₄, cuspidal = 5, d = ζ₃²)
+ (levi = G₄, cuspidal = 7, d = ζ₃²)
+ (levi = G₄, cuspidal = 10, d = ζ₃²)
+ (levi = G₄₍₎=Φ₁Φ″₃, cuspidal = 1, d = ζ₃²)
 ```
 """
 cuspidal_data(W,d::Integer,ad)=cuspidal_data(W,E(d),ad)

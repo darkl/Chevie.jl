@@ -12,6 +12,9 @@ zeroes. The functions for partitions in this module are
   - [`partition_core_quotient`](@ref)`(μ::Partition,q)` which recovers a
     partition given its `e`-core `μ` and its `e`-quotient `q`.
 
+The  functions `partitions` and `Partitions` for enumerating partitions (as
+vectors of integers) are in the package `Combinat`.
+
 A  *β-set* is a strictly increasing `Vector` of nonnegative integers, up to
 *shift*,  the  equivalence  relation  generated  by the *elementary shifts*
 `[b₁,…,bₙ]∼[0,1+b₁,…,1+bₙ]`.  An equivalence  class has  exactly one member
@@ -21,7 +24,7 @@ To  a  normalized  partition  `p₁≥p₂≥…pₙ>0`  is  associated  a β-se
 normalized  representative is `pₙ,pₙ₋₁+1,…,p₁+n-1`. A mnemonic is that this
 is  the areas of  the hooks in  the Young diagram  going up along the first
 column.  Conversely, to each β-set `b₁<b₂<…<bₙ` is associated the partition
-`bₙ-n+1≥…≥b₂-1≥b₁`,  which may have some trailing  zeros if starting from a
+`bₙ-n+1≥…≥b₂-1≥b₁`,  which  has  some  trailing  zeros  if  starting from a
 non-normalized representative.
 
 The functions for βsets in this module are
@@ -91,8 +94,7 @@ In  the above parametrizations, periodic symbols,  that is symbols `S` such
 that  the  sequence  `S₁,…,Sₙ`  is  a  repetition  `k`  times  of a shorter
 sequence,  must be  repeated `k`  times. To  distinguish the `k` copies, an
 additional parameter, a `k`-th root of unity, is attached to the symbol. As
-an example, here are the symbols for `G₃,₃,₃`:
-
+an example, here are the symbols for unipotent characters of `G₃,₃,₃`:
 ```julia-repl
 julia> symbols(3,3,0)
 12-element Vector{CharSymbol}:
@@ -110,10 +112,13 @@ julia> symbols(3,3,0)
  (012,012,)
 ```
 when  the symbol has  a period, only  the period is  shown, followed by the
-root  of unity (where  `1` is shown  as `+` and  `-1` is shown  as `-`.
+root  of unity (where  `1` is shown  as `+` and  `-1` is shown as `-`). The
+symbols  for  unipotent  characters  are  represented  by  objects  of type
+`CharSymbol`which  in addition  to the  underlying list  of βsets, hold for
+periodic symbols the information on the period and root of unity.
 
 The functions for symbols in this module are
-  - [`CharSymbol`](@ref), which constructs a symbol
+  - [`CharSymbol`](@ref), the constructor of a symbol from a vector of βsets
   - [`Symbol_partition_tuple`](@ref) which constructs a symbol of a given shape from a partition tuple
   - [`rank`](@ref) which computes the rank of a symbol
   - [`defect`](@ref) which returns the defect  of a 2-symbol
@@ -163,12 +168,12 @@ julia> length(p) # how many parts
 julia> rank(p) # the sum of the parts
 4
 ```
-some basic operations on partitions is the union and the conjugate partition
+some basic operations on partitions are the union and the conjugate partition
 ```julia-repl
 julia> union(p,p)
 Partition: 221111
 
-julia> p'
+julia> p'  # conjugate partition
 Partition: 31
 ```
 we  get the `i`-th part by indexing with the convention that we get `0` for
@@ -180,7 +185,7 @@ julia> p[1]
 julia> p[4]
 0
 ```
-The partitions are ordered by rank, and then lexicographically.
+When sorted, the partitions are ordered by rank, and then lexicographically.
 """
 struct Partition
   l::Vector{Int}
@@ -495,9 +500,9 @@ end
 """
 `CharSymbol(v::Vector{Vector{Int}},repeat::Int=1,no::Int=0)`
 
-`CharSymbol` makes a vector of βsets into a symbol. If the vector of βsets
-has a period this is specified by giving a number `repeats` of repetitions
-and a number `0≤no<repat`.
+`CharSymbol`  makes a vector of βsets into a symbol. If the vector of βsets
+has a period it corresponds to several symbols: this is specified by giving
+the number `repeat` of repetitions and `no`, a number `0≤no<repeat`.
 ```julia-repl
 julia> CharSymbol([[1],Int[],[2]])
 (1,,2)
@@ -924,7 +929,7 @@ symbols(e,r,c=1,def=0)=vcat(Symbolsshape.(r,shapesSymbols(e,r,c,def))...)
 "`Δ(S::β-set,e)` is `CycPol(∏(x^{ei}-x^{ej}) for i>j, i,j∈S)`"
 function Δ(S,e)
   l=length(S)
-  if l<2 return one(CycPol) end
+  if l<2 return one(CycPol{Int}) end
   v=sum(e*S[i] for i in 1:l for _ in i+1:l)
   p=[k//(e*(S[j]-S[i])) for i in 1:l for j in i+1:l for k in 0:e*(S[j]-S[i])-1]
   CycPol(1,v,ModuleElt(p.=>1))
@@ -932,7 +937,7 @@ end
 
 "`Θ(S::β-set,e)` is `CycPol(∏(x^{eh}-1) for l in S for h in 1:l)`"
 function Θ(S,e)
-  if iszero(sum(S)) return one(CycPol) end
+  if iszero(sum(S)) return one(CycPol{Int}) end
   p=[i//(e*h) for l in S for h in 1:l for i in 0:e*h-1]
   CycPol(1,0,ModuleElt(p.=>1))
 end
@@ -950,7 +955,7 @@ a  first  argument  of  shape  `(0,…,0)`  representing  the  restriction of
 the character to `G(e,e,r)`, works for the coset `G(e,e,r).s₁ᵖ`.
 """
 function fakedegree(s::CharSymbol,p=0) # See Mal95, 2.11 and 5.7
-  if length(s)==0 return one(CycPol) end
+  if length(s)==0 return one(CycPol{Int}) end
   e=length(s)
   r=rank(s)
   ep=E(e,p)
@@ -995,7 +1000,7 @@ function gendeg(S::CharSymbol)
   r=rank(S)
   e=length(S)
   sh=length.(S.S)
-  if e==0 return one(CycPol) end
+  if e==0 return one(CycPol{Int}) end
   m=div(sum(sh),e)
   d=sum(sh)% e
   defect=(binomial(e,2)*m-transpose(sh)*(0:e-1))%e
@@ -1006,8 +1011,8 @@ function gendeg(S::CharSymbol)
   res*=(-1)^(sum(((x,y),)->x*binomial(y,2),zip(0:e-1,sh)))*
     prod(i->prod(j->prod(map(l->prod(map(m->CycPol(l-m),
     filter(m->i<j || degree(m)<degree(l),
-       Pol.(Ref([E(e,j)]),S.S[j+1])));init=one(CycPol)),
-       Pol.(Ref([E(e,i)]),S.S[i+1]));init=one(CycPol)),i:e-1),0:e-1)//
+      Pol.(Ref([E(e,j)]),S.S[j+1])));init=one(CycPol{Int})),
+      Pol.(Ref([E(e,i)]),S.S[i+1]));init=one(CycPol{Int})),i:e-1),0:e-1)//
     (prod(x->Θ(x,e),S.S)*(E(4)^binomial(e-1,2)*root(e)^e)^m
       *CycPol(1,sum(binomial.(e.*(1:m-1).+d,2))))
   if d==0 res*=findfirst(i->circshift(S.S,-i)==S.S,1:e) end
@@ -1076,12 +1081,13 @@ end
 `XSP(ρ,s,n,even=false)` Lusztig-Spaltenstein symbols.
 
 returns  the union of the  [lusp85](@cite) symbols ``X̃^{ρ-s,s}_{n,d}`` for
-all  `d`  even  when  `even=true`,  all  `d`  odd  otherwise; these symbols
-parametrize  local  systems  on  unipotent  conjugacy classes for classical
-groups.  In [lus04;  13.2](@cite) the  notation is  ``{}^ρ X^s_{n,d}``. The
-result  is a vector of vectors, each inner vector regrouping the symbols in
-a  similarity class (the local systems  whose support is the same conjugacy
-class). If `s==0`, only positive defects `d` are considered.
+all  `d` even  when `even=true`,  all `d`  odd otherwise; these symbols are
+certain  pairs  of  lists  of  integers  which parametrize local systems on
+unipotent  conjugacy classes for classical  groups. In [lus04; 13.2](@cite)
+the notation is ``{}^ρ X^s_{n,d}``. The result is a vector of vectors, each
+inner  vector  regrouping  the  symbols  in  a  similarity class (the local
+systems  whose  support  is  the  same  conjugacy  class).  If `s==0`, only
+positive defects `d` are considered.
 
   - `XSP(2,1,n)` gives Lusztig-Spaltenstein symbols for Sp₂ₙ
   - `XSP(4,2,n)` gives Lusztig-Spaltenstein symbols for Sp₂ₙ in char.2
@@ -1089,7 +1095,9 @@ class). If `s==0`, only positive defects `d` are considered.
   - `XSP(2,0,n,true)` gives Lusztig-Spaltenstein symbols for SO₂ₙ of even defect
   - `XSP(4,0,n,true)` gives Lusztig-Spaltenstein symbols for SO₂ₙ in char 2
 
-Each  Lusztig-Spaltenstein symbol  is represented  by a  `LocSys`.
+The result is a vector of vectors of objects of type [`LocSys`](@ref), which
+describe a local system (by a Lusztig-Spaltenstein symbol and some derived
+information).
 """
 function XSP(rho,s,n,even=false)
   d=Int(!Bool(even))

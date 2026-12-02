@@ -287,7 +287,7 @@ Coefficients of Xᵪ on Yᵩ for series L=G₂₍₎=Φ₁² W_G(L)=G₂
 ```
 
 An example which illustrates how to get the `shoji` names of classes
-```julia-rep1
+```julia-repl
 julia> uc=UnipotentClasses(coxgroup(:F,4));
 
 julia> uc.classes[10:end]
@@ -301,14 +301,14 @@ julia> uc.classes[10:end]
  UnipotentClass(F₄)
 
 julia> xdisplay(uc.classes[10:end],shoji=true)
-7-element Vector{UnipotentClass}:
- UnipotentClass(A₁+B₂)
- UnipotentClass(A₃+Ã₁)
- UnipotentClass(C₃)
- UnipotentClass(B₃)
- UnipotentClass(C₃+A₁)
- UnipotentClass(B₄)
- UnipotentClass(F₄)
+\u200B7-element Vector{UnipotentClass}:
+\u200B UnipotentClass(A₁+B₂)
+\u200B UnipotentClass(A₃+Ã₁)
+\u200B UnipotentClass(C₃)
+\u200B UnipotentClass(B₃)
+\u200B UnipotentClass(C₃+A₁)
+\u200B UnipotentClass(B₄)
+\u200B UnipotentClass(F₄)
 ```
 
 In  the `ICCTable` the  row labels and  column labels show  the two ways of
@@ -582,7 +582,7 @@ function QuotientAu(Au,chars)
     q=Group(AbGens(q))
     h=Hom(Au,q,NormalCoset.(Ref(k),gens(Au)))
     f=map(x->word(q,h(x)),gens(Au))
-#  Print(prod(map(x->Z(order(x)),gens(q)))," ",f,"\n");
+# println(prod(map(x->Z(order(x)),gens(q)))," ",f)
     return finish(prod(map(x->Z(order(x)),gens(q))),f)
   else
     p=findfirst(t->all(x->x in reflection_subgroup(Au,t.indices),
@@ -590,8 +590,8 @@ function QuotientAu(Au,chars)
     if !isnothing(p)
       p=refltype(Au)[p].indices
       if length(k)==length(reflection_subgroup(Au,p))
-       return finish(reflection_subgroup(Au,setdiff(eachindex(gens(Au)),p)),
-                     map(i->i in p ? [] : [i],eachindex(gens(Au))))
+        R=reflection_subgroup(Au,setdiff(eachindex(gens(Au)),p))
+        return finish(R,map(i->i in p ? Int[] : [restriction(R,i)],eachindex(gens(Au))))
       elseif length(p)==1
         t=copy(refltype(Au))
         p=findfirst(t->t.indices==p,refltype(Au))
@@ -651,7 +651,7 @@ end
 
 # unipotent classes for the simply connected quasisimple group of type t
 function UnipotentClasses(t::TypeIrred,p=0)
-  rankt=rank(t)
+  rankt=haskey(t,:orbit) ? rank(t.orbit[1]) : rank(t)
   if haskey(t,:series) && t.series==:B && rankt==2 && indices(t)==[2,1] #neutralize locally C2->B2
     t.cartanType=1
     uc=chevieget(t,:UnipotentClasses,p)
@@ -1317,7 +1317,7 @@ function ICCTable(uc::UnipotentClasses,i=1;q=Pol())
   res.locsys=ss[:locsys]
 # res.L=tbl[2]*GenericOrder(W,q)/prod(ReflectionDegrees(R),d->q^d-1)/
 #   q^(W.semisimplerank-R.semisimplerank);
-  res.L=tbl[2]*q^(nref(W)+semisimplerank(R)-semisimplerank(W))
+  res.L=tbl[2].*q^(nref(W)+semisimplerank(R)-semisimplerank(W))
   res.uc=uc
   res.levi=reflection_subgroup(W,ss[:levi])
   if haskey(ss,:parameter) res.parameter=ss[:parameter]

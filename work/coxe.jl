@@ -262,3 +262,9 @@ function smallroots(W)
   end  
   end
 end
+
+function euler(W,c::Vector{Int})
+  C=cartan(W)
+  n=size(C,1)
+  [i<j ? 0 : i==j ? 1 : C[c[i],c[j]] for i in 1:n, j in 1:n]
+end

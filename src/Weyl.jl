@@ -768,7 +768,7 @@ julia> standard_parabolic(W,R)
 ```
 """
 function standard_parabolic(W::FC,I::AbstractVector{<:Integer})
-  if isempty(I) return Perm() end
+  if issubset(I,1:ngens(W)) return one(W) end
   b=W.rootdec[I]
   heads=map(x->findfirst(!iszero,x),toL(rowspace(toM(b))))
   b=vcat(W.rootdec[setdiff(1:ngens(W),heads)],b)
@@ -869,14 +869,14 @@ Base.:(==)(W::FiniteCoxeterGroup,W1::FiniteCoxeterGroup)=W.G==W1.G
  PermRoot.degrees, PermRoot.codegrees, PermRoot.hyperplane_orbits,
  PermRoot.invariant_form, PermRoot.YMatrix, PermRoot.PermX, PermRoot.PermY, 
  Symbols.rank, 
- PermRoot.Reflection, PermRoot.reflections,
  PermRoot.roots, PermRoot.refleigen, PermRoot.reflrep,
  PermRoot.refltype, PermRoot.restriction, PermRoot.simplecoroots,
- PermRoot.simple_conjugating, PermRoot.simple_reps, PermRoot.simpleroots,
+ PermRoot.simple_conjugating, PermRoot.simpleroots,
  PermRoot.unique_refls, PermRoot.torus_order, PermRoot.baseX,
  PermRoot.invbaseX, PermRoot.central_action, 
  Perms.reflection_length, Perms.last_moved
 
+ PermRoot.simple_reps(W::FC)=simple_reps(W.G;iscoxeter=true)
  PermRoot.refls(W::FC)=refls(W.G)
 
 if false # slower now with changes in PermGroups
@@ -1011,7 +1011,7 @@ For  how to  get various  information on  the root  system and  the Coxeter
 group,   see  the  functions   `nref,  coroots,  rootlengths,  simple_reps,
 simple_conjugating,  reflrep,  simpleroots,  simplecoroots,  PermX, cartan,
 inclusion, restriction, action, rank, semisimplerank`.
-```julia_repl
+```julia-repl
 julia> W=coxgroup(:G,2)
 G₂
 
@@ -1195,6 +1195,7 @@ Base.:*(W1::FC,W2::PermRootGroup)=W1.G*W2
 Base.:*(W1::PermRootGroup,W2::FC)=W1*W2.G
 
 function Base.:^(W::FC,p::Perm)
+  if isone(p) return W end
   WW=parent(W)
   if !(p in WW) error("can only conjugate in parent") end
   reflection_subgroup(WW,inclusiongens(W).^p)

@@ -555,8 +555,8 @@ const coxnum=coxeter_number
 for  each root, the index  of the first simple  root conjugate to it (it is
 the index of a generator of `W`).
 """
-function simple_reps(W::PermRootGroup) # fills .simple_conjugating and .refls
-  get!(W,:simple_reps)do
+function simple_reps(W::PermRootGroup;iscoxeter=false)
+  get!(W,:simple_reps)do #fills also .simple_conjugating, .refls, .unique_refls
     reps=fill(0,length(roots(W)))
     repelts=fill(one(W),length(roots(W)))
     for i in eachindex(gens(W))
@@ -570,7 +570,9 @@ function simple_reps(W::PermRootGroup) # fills .simple_conjugating and .refls
     end
     W.simple_conjugating=repelts
     W.refls=map((i,p)->gens(W)[i]^p,reps,repelts)
-    W.unique_refls=unique(i->W.refls[i],eachindex(W.refls))
+    W.unique_refls=if iscoxeter collect(1:div(length(W.refls),2))
+    else unique(i->W.refls[i],eachindex(W.refls))
+    end
     reps
   end::Vector{Int}
 end
@@ -591,7 +593,7 @@ representing  a distinguished reflection.  In particular this  list is much
 longer  than `unique(refls(W))`  since in  general there  are several roots
 corresponding to a reflection.
 """
-refls(W::PermRootGroup{T,T1}) where{T,T1}=getp(simple_reps,W,:refls)::Vector{Perm{T1}}
+refls(W)=getp(simple_reps,W,:refls)
 
 """
 `refls(W::ComplexReflectionGroup,i)`
@@ -1021,7 +1023,7 @@ julia> indices(t)
 function refltype(W::PermRootGroup;verbose=false)
   get!(W,:refltype)do
     if isempty(gens(W)) return TypeIrred[] end
-    map(diagblocks(cartan(W))) do I
+    t=map(diagblocks(cartan(W))) do I
       R=I==eachindex(gens(W)) ? W : reflection_subgroup(W,I;NC=true)
       CR=cartan(R)
       d=TypeIrred(R)
@@ -1543,6 +1545,7 @@ function recompute_parabolic_reps(W) # W irreducible
 end
 
 function parabolic_reps(W::PermRootGroup,s)
+  if s==0 return [Int[]] end
   t=refltype(W)
   sols=filter(l->sum(l)==s,tcartesian(map(x->0:rank(x),t)...))
   vcat(map(sols)do c
@@ -1712,30 +1715,45 @@ end
 function Groups.normalizer(W::PermGroup,L::PermRootGroup)
   if length(L)==1 return W end
   s=sort(refls(L,unique_refls(L)))
-# J=filter(x->refls(W,x) in s,eachindex(roots(W)))
-# C=stabilizer(W,J,onsets)
-  R=stabilizer(W,s,onsets)
-#  if length(R)<length(C) error("not expected") end
-  R
+  stabilizer(W,s,onsets)
+end
+
+# another attempt
+function normalizer2(W::PermGroup,L::PermRootGroup)
+  if length(L)==1 return W end
+  s=sort(refls(L,unique_refls(L)))
+  J=filter(x->refls(W,x) in s,eachindex(roots(W)))
+  test(g,l)=all(i->J[i]^g in J,1:min(l,length(J)))
+  property(g)=onsets(J,g)==J
+  subgroup_search(W,property;test,base=J,K=L)
 end
 #--------------- PRG: an implementation of PermRootGroups--------------------
 @GapObj struct PRG{T,T1}<:PermRootGroup{T,T1}
   gens::Vector{Perm{T1}}
   one::Perm{T1}
-  matgens::Vector{Matrix{T}}
+  reflrep::Vector{Matrix{T}}
   roots::Vector{Vector{T}}
   coroots::Vector{Vector{T}}
 end
 
 """
-`PRG(roots,coroots)` complex reflection group with given roots and coroots
+`PRG(roots,coroots;T1=Perms.Idef)` 
+
+complex reflection group defined by the given lists of generating roots and
+coroots.  The roots and the coroots can be given as lists of vectors, or as
+matrices interpreted as the list of their rows.
+
+The  keyword  argument  `T1`  indicates  the  type  of `Perm` to be used as
+elements  of  the  constructed  group.  By  default  it is Int16 indicating
+Perm{Int16};  if the group to  be constructed has more  than 32768 roots, a
+larger type should be used.
 """
 function PRG(r::AbstractVector{<:AbstractVector},
              cr::AbstractVector{<:AbstractVector};NC=false,T1=Perms.Idef)
-# println("r=",r,"\ncr=",cr)
+# NC=true means do not compute the type
   if isempty(r) error("should call torus instead") end
-  matgens=reflectionMatrix.(r,cr)
-  T=eltype(matgens[1])  # promotion of r and cr types
+  reflrep=reflectionMatrix.(r,cr)
+  T=eltype(reflrep[1])  # promotion of r and cr types
   r=convert.(Vector{T},r)
   cr=convert.(Vector{T},cr)
 
@@ -1746,39 +1764,38 @@ function PRG(r::AbstractVector{<:AbstractVector},
   # root values.
 
 # println("# roots: ")
-  gens_=map(_->T1[],matgens)
+  gens_=map(_->T1[],reflrep)
   newroots=true
   while newroots
     newroots=false
     for (j,refl) in pairs(gens_)
       lr=length(r)
-      if length(refl)<lr
-      for y in eachrow(toM(r[length(refl)+1:end])*matgens[j])
-        p=findfirst(==(y),r)
-	if p===nothing || p>lr
-          push!(r,y)
+      if length(refl)>=lr continue end
+      ll=eachrow(toM(r[length(refl)+1:end])*reflrep[j])
+      for (i,p) in enumerate(indexin(ll,r))
+        if p===nothing || p>lr
+@inbounds push!(r,ll[i])
 #         println("j=$j r[$(length(refl)+1)...] ",length(r),":",y)
           newroots=true
           push!(refl,length(r))
         else push!(refl,p)
-	end
-      end
+        end
       end
     end
 #   println(" ",length(r))
   end
   coroots_=Vector{eltype(cr)}(undef,length(r))
   coroots_[eachindex(cr)].=cr
-  W=PRG(Perms.Perm_.(gens_),Perm{T1}(),matgens,r,coroots_,Dict{Symbol,Any}())
+  W=PRG(Perms.Perm_.(gens_),Perm{T1}(),reflrep,r,coroots_,Dict{Symbol,Any}())
   if !NC
     t=refltype(W)
     l=indices(t)
-    if sort(l)!=eachindex(l)
+    if sort(l)!=eachindex(gens(W))
       InfoChevie("# changing gens to <",join(l,","),"> for ",
                                              t,"<",ngens(W)," refs>\n")
       save=haskey(W,:fromparent) # a relative_group
       if save n=W.fromparent end
-      W=PRG(roots(W,l),coroots(W,l))
+      W=PRG(roots(W,l),coroots(W,l);T1)
       if save W.fromparent=n end
     end
   end
@@ -1787,6 +1804,7 @@ end
 
 PRG(a::Matrix,b::Matrix;k...)=PRG(toL(a),toL(b);k...)
 
+# torus of rank i
 PRG(i::Integer;T1=Perms.Idef)=PRG(Perm{T1}[],Perm{T1}(),Matrix{Int}[],
           Vector{Int}[],Vector{Int}[],Dict{Symbol,Any}(:rank=>i))
 """
@@ -1854,14 +1872,14 @@ end
 returns  `reflrep.(Ref(W),gens(W))`,  that  is  the  generators  of  `W` as
 matrices.
 """
-reflection_representation(W::PRG)=W.matgens
+reflection_representation(W::PRG)=W.reflrep
 
 """
 `reflection_representation(W,i::Integer)`  or `reflrep(W,i)`
 
 the matrix for the distinguished reflection around the `i`-th root of `W`.
 """
-reflection_representation(W::PRG,i::Integer)=i<=ngens(W) ? W.matgens[i] : reflrep(W,refls(W,i))
+reflection_representation(W::PRG,i::Integer)=i<=ngens(W) ? W.reflrep[i] : reflrep(W,refls(W,i))
 
 #--------------- subgroups of PRG. Another implementation of PermRootGroup -----
 @GapObj struct PRSG{T,T1}<:PermRootGroup{T,T1}
@@ -1944,22 +1962,23 @@ or reflection subgroups.
 `reflection_subgroup(R)` where `R` is itself a reflection subgroup returns a 
 reflection subgroup of `parent(R)`.
 
-```julia_repl
+```julia-repl
 julia> W=coxgroup(:F,4)
 F₄
 
 julia> H=reflection_subgroup(W,[1,2,11,20])
-F₄₍₉‚₂‚₁‚₁₆₎=D₄₍₃₂₁₄₎
+F₄₍₁‚₂‚₉‚₁₆₎=D₄₍₃₂₁₄₎
 
 julia> [restriction(H)]
 1-element Vector{Vector{Int64}}:
  [1, 2, 0, 0, 5, 0, 0, 0, 3, 0  …  0, 16, 0, 19, 0, 21, 0, 22, 23, 24]
 
 julia> reflection_subgroup(H,[1,2,3])
-F₄₍₉₁₂₎=A₃₍₃₁₂₎Φ₁
+F₄₍₁₂₉₎=A₃₍₃₁₂₎Φ₁
 ```
 """
-function reflection_subgroup(W::PRG,I::AbstractVector;NC=false)
+function reflection_subgroup(W::PRG{T,T1},I::AbstractVector;NC=false)where{T,T1}
+# NC=true means do not compute the type
   if !haskey(W,:reflsubgroups)
     W.reflsubgroups=Dict(
          Int[]=>PRSG(empty(gens(W)),one(W),Int[],zeros(Int,length(W.roots)),W,
@@ -1970,7 +1989,7 @@ function reflection_subgroup(W::PRG,I::AbstractVector;NC=false)
     if I==eachindex(gens(W))
       inclu=collect(eachindex(roots(W)))
     else
-      G=PRG(roots(W,I),coroots(W,I);NC=true)
+      G=PRG(roots(W,I),coroots(W,I);NC=true,T1)
       inclu=Int.(indexin(G.roots,W.roots))
     end
     restr=zeros(Int,length(W.roots));restr[inclu]=eachindex(inclu)

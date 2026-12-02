@@ -1,11 +1,12 @@
 # auto-generated tests from julia-repl docstrings
-using Test, Chevie
+using Test
+using GAP: GAP
+using Chevie
 function mytest(file::String,cmd::String,man::String)
   println(file," ",cmd)
   exec=repr(MIME("text/plain"),eval(Meta.parse(cmd)),context=:limit=>true)
   if endswith(cmd,";") return true end
-  exec=replace(exec,r"\s*$"m=>""); exec=replace(exec,r"\s*$"s=>"")
-  exec=replace(exec,r"^\s*"=>"")
+  exec=replace(exec,r"\s*$"m=>"",r"\s*$"s=>"",r"^\s*"=>"")
   if exec==man return true end
   inds=collect(eachindex(exec))
   i=findfirst(i->i<=lastindex(man) && exec[i]!=man[i],inds)
@@ -13,7 +14,7 @@ function mytest(file::String,cmd::String,man::String)
   print("exec=$(repr(exec[i:end]))\nmanl=$(repr(man[i:end]))\n")
   false
 end
-@testset verbose = true "Chevie" begin
+@testset verbose=true showtiming=true "Chevie" begin
 @testset "Algebras.jl" begin
 @test mytest("Algebras.jl","Algebras.ppart(Perm(1,2,3,4,5,6),2)","(1,4)(2,5)(3,6)")
 @test mytest("Algebras.jl","Algebras.ppart(Perm(1,2,3,4,5,6),3)","(1,5,3)(2,6,4)")
@@ -76,9 +77,13 @@ end
 @test mytest("Chars.jl","charnames(W;spaltenstein=true,limit=true)","6-element Vector{String}:\n \"1\"\n \"ε\"\n \"εₗ\"\n \"ε_c\"\n \"θ′\"\n \"θ″\"")
 @test mytest("Chars.jl","charnames(W;spaltenstein=true,TeX=true)","6-element Vector{String}:\n \"1\"\n \"\\\\varepsilon\"\n \"\\\\varepsilon_l\"\n \"\\\\varepsilon_c\"\n \"\\\\theta'\"\n \"\\\\theta''\"")
 @test mytest("Chars.jl","classnames(coxgroup(:G,2),TeX=true)","6-element Vector{String}:\n \"A_0\"\n \"\\\\tilde A_1\"\n \"A_1\"\n \"G_2\"\n \"A_2\"\n \"A_1+\\\\tilde A_1\"")
-@test mytest("Chars.jl","g=coxgroup(:G,2)","G₂")
-@test mytest("Chars.jl","u=reflection_subgroup(g,[1,6])","G₂₍₁₅₎=A₂")
-@test mytest("Chars.jl","t=induction_table(u,g)","Induction table from G₂₍₁₅₎=A₂ to G₂\n┌─────┬────────┐\n│     │111 21 3│\n├─────┼────────┤\n│φ₁‚₀ │  .  . 1│\n│φ₁‚₆ │  1  . .│\n│φ′₁‚₃│  1  . .│\n│φ″₁‚₃│  .  . 1│\n│φ₂‚₁ │  .  1 .│\n│φ₂‚₂ │  .  1 .│\n└─────┴────────┘")
+@test mytest("Chars.jl","g=Group([Perm(1,2),Perm(2,3),Perm(3,4)])","Group((1,2),(2,3),(3,4))")
+@test mytest("Chars.jl","u=Group( [ Perm(1,2), Perm(3,4) ])","Group((1,2),(3,4))")
+@test mytest("Chars.jl","induction_table(u,g)","Induction table from Group((1,2),(3,4)) to Group((1,2),(2,3),(3,4))\n┌───┬───────────────┐\n│   │X.1 X.2 X.3 X.4│\n├───┼───────────────┤\n│X.1│  .   .   .   1│\n│X.2│  .   1   1   1│\n│X.3│  1   .   .   1│\n│X.4│  1   1   1   .│\n│X.5│  1   .   .   .│\n└───┴───────────────┘")
+@test mytest("Chars.jl","g=coxgroup(:A,3)","A₃")
+@test mytest("Chars.jl","u=reflection_subgroup(g,[1,3])","A₃₍₁₃₎=A₁×A₁Φ₁")
+@test mytest("Chars.jl","t=induction_table(u,g)","Induction table from A₃₍₁₃₎=A₁×A₁Φ₁ to A₃\n┌────┬───────────────────┐\n│    │11,11 11,2 2,11 2,2│\n├────┼───────────────────┤\n│1111│    1    .    .   .│\n│211 │    1    1    1   .│\n│22  │    1    .    .   1│\n│31  │    .    1    1   1│\n│4   │    .    .    .   1│\n└────┴───────────────────┘")
+@test mytest("Chars.jl","xdisplay(t;rows=[5],cols=[3,2])","nothing")
 @test mytest("Chars.jl","W=coxgroup(:D,4)","D₄")
 @test mytest("Chars.jl","H=reflection_subgroup(W,[1,3])","D₄₍₁₃₎=A₂Φ₁²")
 @test mytest("Chars.jl","j_induction_table(H,W)","j-induction table from D₄₍₁₃₎=A₂Φ₁² to D₄\n┌─────┬────────┐\n│     │111 21 3│\n├─────┼────────┤\n│11+  │  .  . .│\n│11-  │  .  . .│\n│1.111│  .  . .│\n│.1111│  .  . .│\n│11.2 │  .  . .│\n│1.21 │  1  . .│\n│.211 │  .  . .│\n│2+   │  .  . .│\n│2-   │  .  . .│\n│.22  │  .  . .│\n│1.3  │  .  1 .│\n│.31  │  .  . .│\n│.4   │  .  . 1│\n└─────┴────────┘")
@@ -94,10 +99,11 @@ end
 @test mytest("Cosets.jl","W=complex_reflection_group(14)","G₁₄")
 @test mytest("Cosets.jl","R=reflection_subgroup(W,[2,4])","G₁₄₍₂₄₎=G(-ζ₃²√-2)₅")
 @test mytest("Cosets.jl","RF=spets(R,W(1))","G₁₄₍₂₄₎=²G(-ζ₃²√-2)₅")
+@test mytest("Cosets.jl","diagram(RF)","ϕ acts as (1,2) on the component below\n③ ══③ G(-ζ₃²√-2)₅\n1   2")
 @test mytest("Cosets.jl","degrees(RF)","2-element Vector{Tuple{Int64, Cyc{Int64}}}:\n (6, 1)\n (12, -1)")
 @test mytest("Cosets.jl","W=coxgroup(:B,2)","B₂")
 @test mytest("Cosets.jl","W=coxgroup(:Bsym,2)","Bsym₂")
-@test mytest("Cosets.jl","WF=spets(W,Perm(1,2))","²Bsym₂")
+@test mytest("Cosets.jl","WF=reflection_coset(W,Perm(1,2))","²Bsym₂")
 @test mytest("Cosets.jl","CharTable(WF)","CharTable(²Bsym₂)\n┌───────────┬─────────┐\n│centralizer│2   4   4│\n│order      │2   8   8│\n├───────────┼─────────┤\n│           │    1 121│\n├───────────┼─────────┤\n│2.         │1   1   1│\n│.11        │1  -1  -1│\n│1.1        │. -√2  √2│\n└───────────┴─────────┘")
 @test mytest("Cosets.jl","W=coxgroup(:Bsym,2)","Bsym₂")
 @test mytest("Cosets.jl","WF=spets(W,Perm(1,2))","²Bsym₂")
@@ -151,6 +157,7 @@ end
 @test mytest("Cosets.jl","spets(\"3G333\")","G₃‚₃‚₃₍₁‚₂‚₃‚₄₄₎=³G₃‚₃‚₃₍₁‚₂‚₃‚₄₄₎")
 @test mytest("Cosets.jl","spets(\"3pG333\")","G₃‚₃‚₃₍₁‚₂‚₃‚₄₄₎=³G₃‚₃‚₃₍₁‚₂‚₃‚₄₄₎")
 @test mytest("Cosets.jl","spets(\"4G333\")","G₃‚₃‚₃₍₂‚₁₂‚₁₁‚₁₆‚₅₃‚₁₀‚₄₃‚₃₆₎=⁴G₃‚₃‚₃₍₁‚₂‚₃‚₃₂‚₁₆‚₃₆‚₃₀‚₁₀₎")
+@test mytest("Cosets.jl","rootdatum(:so,8)","so₈")
 end
 @testset "CoxGroups.jl" begin
 @test mytest("CoxGroups.jl","W=coxsym(4)","𝔖 ₄")
@@ -179,6 +186,9 @@ end
 @test mytest("CoxGroups.jl","W=coxgroup(:G,2)","G₂")
 @test mytest("CoxGroups.jl","H=reflection_subgroup(W,[2,6])","G₂₍₂₆₎=Ã₁×A₁")
 @test mytest("CoxGroups.jl","[word(W,w) for S in reduced(H,W) for w in S]","3-element Vector{Vector{Int64}}:\n []\n [1]\n [1, 2]")
+@test mytest("CoxGroups.jl","W=coxgroup(:G,2)","G₂")
+@test mytest("CoxGroups.jl","e=elements(W,6)","1-element Vector{Perm{Int16}}:\n (1,7)(2,8)(3,9)(4,10)(5,11)(6,12)")
+@test mytest("CoxGroups.jl","e[1]==longest(W)","true")
 @test mytest("CoxGroups.jl","W=coxgroup(:H,3)","H₃")
 @test mytest("CoxGroups.jl","w=W(1,2,1,3);","nothing")
 @test mytest("CoxGroups.jl","b=filter(x->bruhatless(W,x,w),elements(W));","nothing")
@@ -270,6 +280,8 @@ end
 @test mytest("Families.jl","galois(f,-1)","Family(conj(0011)) conj(imprimitive family)\n┌─────┬───────────────────────────────────────┐\n│label│no eigen signs      1       2#       3*│\n├─────┼───────────────────────────────────────┤\n│1    │ 4    ζ₃    -1 -√-3/3   -√-3/3    √-3/3│\n│2#   │ 3     1     1 -√-3/3 -ζ₃√-3/3 ζ₃²√-3/3│\n│3*   │ 2     1     1  √-3/3 ζ₃²√-3/3 -ζ₃√-3/3│\n└─────┴───────────────────────────────────────┘")
 @test mytest("Families.jl","f=UnipotentCharacters(complex_reflection_group(3,1,1)).families[2]","Family(0011) imprimitive family\n┌─────┬───────────────────────────────────────┐\n│label│no eigen signs      1       2#       3*│\n├─────┼───────────────────────────────────────┤\n│1    │ 4   ζ₃²    -1  √-3/3    √-3/3   -√-3/3│\n│2#   │ 3     1     1  √-3/3 ζ₃²√-3/3 -ζ₃√-3/3│\n│3*   │ 2     1     1 -√-3/3 -ζ₃√-3/3 ζ₃²√-3/3│\n└─────┴───────────────────────────────────────┘")
 @test mytest("Families.jl","invpermute(f,Perm(1,2,3))","Family(0011) permuted((1,2,3),imprimitive family)\n┌─────┬───────────────────────────────────────┐\n│label│no eigen signs       3*      1       2#│\n├─────┼───────────────────────────────────────┤\n│3*   │ 2     1     1 ζ₃²√-3/3 -√-3/3 -ζ₃√-3/3│\n│1    │ 4   ζ₃²    -1   -√-3/3  √-3/3    √-3/3│\n│2#   │ 3     1     1 -ζ₃√-3/3  √-3/3 ζ₃²√-3/3│\n└─────┴───────────────────────────────────────┘")
+@test mytest("Families.jl","drinfeld_double(coxsym(3))","Family(drinfeld_double(coxsym(3))) Drinfeld double D(coxsym(3))\n┌───────┬────────────────────────────────────────────────────┐\n│label  │eigen                                               │\n├───────┼────────────────────────────────────────────────────┤\n│(1,1)* │    1  1//6  1//3 1//6 -1//2 -1//2  1//3  1//3  1//3│\n│(1,X.2)│    1  1//3  2//3 1//3     .     . -1//3 -1//3 -1//3│\n│(1,X.3)│    1  1//6  1//3 1//6  1//2  1//2  1//3  1//3  1//3│\n│(21,1) │    1 -1//2     . 1//2  1//2 -1//2     .     .     .│\n│(21,-1)│   -1 -1//2     . 1//2 -1//2  1//2     .     .     .│\n│(3,1)  │    1  1//3 -1//3 1//3     .     .  2//3 -1//3 -1//3│\n│(3,ζ₃²)│   ζ₃  1//3 -1//3 1//3     .     . -1//3 -1//3  2//3│\n│(3,ζ₃) │  ζ₃²  1//3 -1//3 1//3     .     . -1//3  2//3 -1//3│\n└───────┴────────────────────────────────────────────────────┘")
+@test mytest("Families.jl","drinfeld_double(coxsym(3);lu=true)","Family(Ldrinfeld_double(coxsym(3))) Lusztig′s Drinfeld double D(coxsym(3))\n┌───────┬────────────────────────────────────────────────────┐\n│label  │eigen                                               │\n├───────┼────────────────────────────────────────────────────┤\n│(1,1)* │    1  1//6  1//3 1//6 -1//2 -1//2  1//3  1//3  1//3│\n│(1,X.2)│    1  1//3  2//3 1//3     .     . -1//3 -1//3 -1//3│\n│(1,X.3)│    1  1//6  1//3 1//6  1//2  1//2  1//3  1//3  1//3│\n│(21,1) │    1 -1//2     . 1//2  1//2 -1//2     .     .     .│\n│(21,-1)│   -1 -1//2     . 1//2 -1//2  1//2     .     .     .│\n│(3,1)  │    1  1//3 -1//3 1//3     .     .  2//3 -1//3 -1//3│\n│(3,ζ₃²)│   ζ₃  1//3 -1//3 1//3     .     . -1//3  2//3 -1//3│\n│(3,ζ₃) │  ζ₃²  1//3 -1//3 1//3     .     . -1//3 -1//3  2//3│\n└───────┴────────────────────────────────────────────────────┘")
 @test mytest("Families.jl","Families.ndrinfeld_double(complex_reflection_group(5))","378")
 @test mytest("Families.jl","family_imprimitive([[0,1],[1],[0]])","Family(0011) imprimitive family\n┌─────┬──────────────────────────────┐\n│label│eigen      1       2#       3*│\n├─────┼──────────────────────────────┤\n│1    │  ζ₃²  √-3/3   -√-3/3    √-3/3│\n│2#   │    1 -√-3/3 ζ₃²√-3/3 -ζ₃√-3/3│\n│3*   │    1  √-3/3 -ζ₃√-3/3 ζ₃²√-3/3│\n└─────┴──────────────────────────────┘")
 @test mytest("Families.jl","FamiliesClassical(symbols(2,3))","6-element Vector{Family}:\n Family(0112233,[4])\n Family(3,[9])\n Family(112,[2])\n Family(01123,[1, 3, 8, 11])\n Family(013,[5, 7, 10, 12])\n Family(022,[6])")
@@ -281,12 +293,24 @@ end
 @test mytest("Families.jl","CharTable(A)","CharTable(ℤ-based ring dim.5)\n┌───────────┬─────────────────┐\n│centralizer│5    5    5  5  5│\n├───────────┼─────────────────┤\n│           │1    2    3  4  5│\n├───────────┼─────────────────┤\n│1          │1  √-3 -√-3  2 -1│\n│2          │1    1    1  .  1│\n│3          │1   -1   -1  .  1│\n│4          │1    .    . -1 -1│\n│5          │1 -√-3  √-3  2 -1│\n└───────────┴─────────────────┘")
 end
 @testset "Format.jl" begin
+@test mytest("Format.jl","@Pol q;p=(q^5+1)^2","Pol{Int64}: q¹⁰+2q⁵+1")
+@test mytest("Format.jl","print(p)","nothing")
+@test mytest("Format.jl","xprint(p)","nothing")
+@test mytest("Format.jl","xprint(p;varname=:x)","nothing")
+@test mytest("Format.jl","repr(2E(5,2)+2E(5,3))","\"Cyc{Int64}(-1-root(5))\"")
+@test mytest("Format.jl","xrepr(2E(5,2)+2E(5,3);quadratic=false)","\"Cyc{Int64}(2E(5,2)+2E(5,3))\"")
+@test mytest("Format.jl","xprint(p;TeX=true)","nothing")
 @test mytest("Format.jl","s=\"E_6[\\\\zeta_3]:\\\\phi_{1,6}\"","\"E_6[\\\\zeta_3]:\\\\phi_{1,6}\"")
 @test mytest("Format.jl","fromTeX(rio(),s)","\"E₆[ζ₃]:φ₁‚₆\"")
 @test mytest("Format.jl","fromTeX(stdout,s)","\"E6[E3]:phi1,6\"")
 @test mytest("Format.jl","s=\"E_6[\\\\zeta_3]:\\\\phi_{1,6}\"","\"E_6[\\\\zeta_3]:\\\\phi_{1,6}\"")
 @test mytest("Format.jl","fromTeX(rio(),s)","\"E₆[ζ₃]:φ₁‚₆\"")
 @test mytest("Format.jl","fromTeX(stdout,s)","\"E6[E3]:phi1,6\"")
+@test mytest("Format.jl","m=reshape(1:10:120,3,4)","3×4 reshape(::StepRange{Int64, Int64}, 3, 4) with eltype Int64:\n  1  31  61   91\n 11  41  71  101\n 21  51  81  111")
+@test mytest("Format.jl","showtable(m)","nothing")
+@test mytest("Format.jl","labels=[\"x\",\"y\",\"z\",\"t\"];","nothing")
+@test mytest("Format.jl","showtable(m;cols=2:4,col_labels=labels,row_seps=[0,2,3])","nothing")
+@test mytest("Format.jl","showtable(m;col_labels=labels,rows_label=\"N\",align=\"|r|ll|ll|\")","nothing")
 @test mytest("Format.jl","ordinal(201)","\"201st\"")
 @test mytest("Format.jl","ordinal(202)","\"202nd\"")
 @test mytest("Format.jl","ordinal(203)","\"203rd\"")
@@ -400,6 +424,7 @@ end
 @test mytest("Garside.jl","w=BraidMonoid(W)(4,3,3,2,1)","43.321")
 @test mytest("Garside.jl","C=conjcat(w)","category with 2 objects and 4 generating maps")
 @test mytest("Garside.jl","C.obj","2-element Vector{GarsideElt{Perm{Int16}, BraidMonoid{Perm{Int16}, FiniteCoxeterGroup{Perm{Int16},Int64}}}}:\n 32143\n 21324")
+@test mytest("Garside.jl","xprint(C;graph=true)","nothing")
 @test mytest("Garside.jl","conjcat(w;ss=Val(:ss)).obj","4-element Vector{GarsideElt{Perm{Int16}, BraidMonoid{Perm{Int16}, FiniteCoxeterGroup{Perm{Int16},Int64}}}}:\n 32143\n 13243\n 21432\n 21324")
 @test mytest("Garside.jl","W=coxgroup(:D,4)","D₄")
 @test mytest("Garside.jl","B=BraidMonoid(W)","BraidMonoid(D₄)")
@@ -422,7 +447,9 @@ end
 @test mytest("Garside.jl","F=Frobenius(spets(W,Perm(1,2,4)));","nothing")
 @test mytest("Garside.jl","centralizer_gens(w,F)","2-element Vector{GarsideElt{Perm{Int16}, BraidMonoid{Perm{Int16}, FiniteCoxeterGroup{Perm{Int16},Int64}}}}:\n 312343123\n 124")
 @test mytest("Garside.jl","M=DualBraidMonoid(coxgroup(:A,3))","DualBraidMonoid(A₃,c=[1, 3, 2])")
-@test mytest("Garside.jl","p=Presentation(M,vars=Symbol.(collect(\"abcdef\")))","Presentation: 6 generators, 15 relators, total length 62")
+@test mytest("Garside.jl","p=Presentation(M,vars=Symbol.(collect(\"abcdef\")))","Presentation: 6 generators, 15 relators of total length 62")
+@test mytest("Garside.jl","simplify(p)","nothing")
+@test mytest("Garside.jl","display_balanced(p)","nothing")
 @test mytest("Garside.jl","B=BraidMonoid(coxsym(3))","BraidMonoid(𝔖 ₃)")
 @test mytest("Garside.jl","b=[B(1)^3,B(2)^3,B(-2,-1,-1,2,2,2,2,1,1,2),B(1,1,1,2)]","4-element Vector{GarsideElt{Perm{Int16}, BraidMonoid{Perm{Int16}, CoxSym{Int16}}}}:\n 1.1.1\n 2.2.2\n (1.12)⁻¹2.2.2.21.12\n 1.1.12")
 @test mytest("Garside.jl","shrink(b)","2-element Vector{GarsideElt{Perm{Int16}, BraidMonoid{Perm{Int16}, CoxSym{Int16}}}}:\n 2\n 1")
@@ -537,7 +564,7 @@ end
 end
 @testset "KL.jl" begin
 @test mytest("KL.jl","W=coxgroup(:H,3)","H₃")
-@test mytest("KL.jl","c=left_cells(W)","22-element Vector{LeftCell{FiniteCoxeterGroup{Perm{Int16},Cyc{Int64}}}}:\n LeftCell<H₃: duflo= character=φ₁‚₀>\n LeftCell<H₃: duflo=123 character=φ₁‚₁₅>\n LeftCell<H₃: duflo=(15) character=φ₅‚₅>\n LeftCell<H₃: duflo=(10) character=φ₅‚₅>\n LeftCell<H₃: duflo=(14) character=φ₅‚₅>\n LeftCell<H₃: duflo=7 character=φ₅‚₅>\n LeftCell<H₃: duflo=(12) character=φ₅‚₅>\n LeftCell<H₃: duflo=(9,12) character=φ₅‚₂>\n LeftCell<H₃: duflo=(5,11) character=φ₅‚₂>\n LeftCell<H₃: duflo=13 character=φ₅‚₂>\n ⋮\n LeftCell<H₃: duflo=(8,13) character=φ₃‚₆+φ₃‚₈>\n LeftCell<H₃: duflo=(1,15) character=φ₃‚₆+φ₃‚₈>\n LeftCell<H₃: duflo=3 character=φ₃‚₁+φ₃‚₃>\n LeftCell<H₃: duflo=2 character=φ₃‚₁+φ₃‚₃>\n LeftCell<H₃: duflo=1 character=φ₃‚₁+φ₃‚₃>\n LeftCell<H₃: duflo=6 character=φ₄‚₃+φ₄‚₄>\n LeftCell<H₃: duflo=(13) character=φ₄‚₃+φ₄‚₄>\n LeftCell<H₃: duflo=(11) character=φ₄‚₃+φ₄‚₄>\n LeftCell<H₃: duflo=9 character=φ₄‚₃+φ₄‚₄>")
+@test mytest("KL.jl","c=left_cells(W)","22-element Vector{LeftCell{FiniteCoxeterGroup{Perm{Int16},Cyc{Int64}}}}:\n LeftCell<H₃: duflo= character=φ₁‚₀>\n LeftCell<H₃: duflo=123 character=φ₁‚₁₅>\n LeftCell<H₃: duflo=(15) character=φ₅‚₅>\n LeftCell<H₃: duflo=(10) character=φ₅‚₅>\n LeftCell<H₃: duflo=(14) character=φ₅‚₅>\n LeftCell<H₃: duflo=7 character=φ₅‚₅>\n LeftCell<H₃: duflo=(12) character=φ₅‚₅>\n LeftCell<H₃: duflo=(9,12) character=φ₅‚₂>\n LeftCell<H₃: duflo=(5,11) character=φ₅‚₂>\n LeftCell<H₃: duflo=13 character=φ₅‚₂>\n LeftCell<H₃: duflo=46 character=φ₅‚₂>\n LeftCell<H₃: duflo=79 character=φ₅‚₂>\n LeftCell<H₃: duflo=(3,15) character=φ₃‚₆+φ₃‚₈>\n LeftCell<H₃: duflo=(8,13) character=φ₃‚₆+φ₃‚₈>\n LeftCell<H₃: duflo=(1,15) character=φ₃‚₆+φ₃‚₈>\n LeftCell<H₃: duflo=3 character=φ₃‚₁+φ₃‚₃>\n LeftCell<H₃: duflo=2 character=φ₃‚₁+φ₃‚₃>\n LeftCell<H₃: duflo=1 character=φ₃‚₁+φ₃‚₃>\n LeftCell<H₃: duflo=6 character=φ₄‚₃+φ₄‚₄>\n LeftCell<H₃: duflo=(13) character=φ₄‚₃+φ₄‚₄>\n LeftCell<H₃: duflo=(11) character=φ₄‚₃+φ₄‚₄>\n LeftCell<H₃: duflo=9 character=φ₄‚₃+φ₄‚₄>")
 @test mytest("KL.jl","W=coxgroup(:F,4)","F₄")
 @test mytest("KL.jl","w=longest(W)*gens(W)[1];length(W,w)","23")
 @test mytest("KL.jl","y=W(1:4...);length(W,y)","4")
@@ -557,6 +584,8 @@ end
 @test mytest("KL.jl","T=Tbasis(H);C=Cbasis(H);T(C(1))","-vT.+v⁻¹T₁")
 @test mytest("KL.jl","C(T(1))","v²C.+vC₁")
 @test mytest("KL.jl","ref=reflrep(H)","3-element Vector{Matrix{Pol{Int64}}}:\n [-1 0 0; -v² v² 0; 0 0 v²]\n [v² -2 0; 0 -1 0; 0 -v² v²]\n [v² 0 0; 0 v² -1; 0 0 -1]")
+@test mytest("KL.jl","c=CharTable(H).irr[charinfo(W).extRefl[[2]],:]","1×10 Matrix{Pol{Int64}}:\n 3  2v²-1  v⁸-2v⁴  -3v¹²  2v²-1  v⁴  v⁴-2v²  -v⁶  v⁴-v²  0")
+@test mytest("KL.jl","hcat(char_values.(C.(classreps(W)),Ref(c))...)","1×10 Matrix{Pol{Int64}}:\n 3  -v-v⁻¹  0  0  -v-v⁻¹  2  0  0  1  0")
 @test mytest("KL.jl","@Pol v;H=hecke(coxgroup(:B,2),v^2)","hecke(B₂,v²)")
 @test mytest("KL.jl","T=Tbasis(H);D=Dbasis(H);","nothing")
 @test mytest("KL.jl","D(T(1))","v³D₂₁₂-v²D₂₁+vD₁-v⁴D₁₂₁₂+v³D₁₂₁-v²D₁₂")
@@ -609,6 +638,7 @@ end
 @test mytest("Nf.jl","Nf.LenstraBase(24,Group([Mod(19,24)]),Group([Mod(19,24)]))","4-element Vector{Vector{Mod{UInt64}}}:\n [1₂₄, -5₂₄]\n [8₂₄]\n [11₂₄, -7₂₄]\n [-8₂₄]")
 @test mytest("Nf.jl","Nf.LenstraBase(24,Group([Mod(19,24)]),Group([Mod(19,24),Mod(5,24)]))","4-element Vector{Vector{Mod{UInt64}}}:\n [1₂₄, -5₂₄]\n [5₂₄, -1₂₄]\n [8₂₄]\n [-8₂₄]")
 @test mytest("Nf.jl","Nf.LenstraBase(15,Group([Mod(4,15)]),Group(Mod.(prime_residues(15),15)))","4-element Vector{Vector{Mod{UInt64}}}:\n [1₁₅, 4₁₅]\n [2₁₅, -7₁₅]\n [7₁₅, -2₁₅]\n [-4₁₅, -1₁₅]")
+@test mytest("Nf.jl","Nf.gens_prime_residues( 24 )","Dict{Int64, Vector{Int64}} with 2 entries:\n  3 => [17]\n  2 => [7, 13]")
 @test mytest("Nf.jl","NF(E(3),root(5))","NF(15,[4₁₅])")
 @test mytest("Nf.jl","NF([E(3),root(5)])","NF(15,[4₁₅])")
 @test mytest("Nf.jl","NF(15,[Mod(4,15)])","NF(15,[4₁₅])")
@@ -676,6 +706,10 @@ end
 @test mytest("PermRoot.jl","W=complex_reflection_group(7)","G₇")
 @test mytest("PermRoot.jl","parabolic_closure(W,[1])","1-element Vector{Int64}:\n 1")
 @test mytest("PermRoot.jl","parabolic_closure(W,[1,2])","3-element Vector{Int64}:\n 1\n 2\n 3")
+@test mytest("PermRoot.jl","W=coxgroup(:F,4)","F₄")
+@test mytest("PermRoot.jl","H=reflection_subgroup(W,[1,2,11,20])","F₄₍₁‚₂‚₉‚₁₆₎=D₄₍₃₂₁₄₎")
+@test mytest("PermRoot.jl","[restriction(H)]","1-element Vector{Vector{Int64}}:\n [1, 2, 0, 0, 5, 0, 0, 0, 3, 0  …  0, 16, 0, 19, 0, 21, 0, 22, 23, 24]")
+@test mytest("PermRoot.jl","reflection_subgroup(H,[1,2,3])","F₄₍₁₂₉₎=A₃₍₃₁₂₎Φ₁")
 @test mytest("PermRoot.jl","catalan(coxgroup(:A,7))","1430")
 @test mytest("PermRoot.jl","catalan(complex_reflection_group(7),2)","16")
 @test mytest("PermRoot.jl","catalan(complex_reflection_group(7),2;q=Pol())","Pol{Int64}: q⁷²+2q⁶⁰+3q⁴⁸+4q³⁶+3q²⁴+2q¹²+1")
@@ -734,6 +768,13 @@ end
 @test mytest("Semisimple.jl","C=algebraic_center(L)","(Z0 = SubTorus(A₃₍₁₃₎=A₁×A₁Φ₁,[1 2 1]), AZ = Group(SemisimpleElement{Root1}[<1,1,-1>]), descAZ = [[1, 2]], ZD = Group(SemisimpleElement{Root1}[<-1,1,1>, <1,1,-1>]))")
 @test mytest("Semisimple.jl","T=torsion_subgroup(C.Z0,3)","Group(SemisimpleElement{Root1}[<ζ₃,ζ₃²,ζ₃>])")
 @test mytest("Semisimple.jl","sort(elements(T))","3-element Vector{SemisimpleElement{Root1}}:\n <1,1,1>\n <ζ₃,ζ₃²,ζ₃>\n <ζ₃²,ζ₃,ζ₃²>")
+@test mytest("Semisimple.jl","G=rootdatum(:sl,4)","sl₄")
+@test mytest("Semisimple.jl","L=reflection_subgroup(G,[1,3])","A₃₍₁₃₎=A₁×A₁Φ₁")
+@test mytest("Semisimple.jl","C=algebraic_center(L)","(Z0 = SubTorus(A₃₍₁₃₎=A₁×A₁Φ₁,[1 2 1]), AZ = Group(SemisimpleElement{Root1}[<1,1,-1>]), descAZ = [[1, 2]], ZD = Group(SemisimpleElement{Root1}[<-1,1,1>, <1,1,-1>]))")
+@test mytest("Semisimple.jl","G=coxgroup(:A,3)","A₃")
+@test mytest("Semisimple.jl","s=ss(G,[0,1//2,0])","SemisimpleElement{Root1}: <1,-1,1>")
+@test mytest("Semisimple.jl","C=centralizer(G,s)","A₃₍₁₃₎=(A₁A₁)Φ₂")
+@test mytest("Semisimple.jl","algebraic_center(C)","(Z0 = SubTorus(A₃₍₁₃₎=A₁×A₁Φ₁,Matrix{Int64}(undef, 0, 3)), AZ = Group(SemisimpleElement{Root1}[<1,-1,1>]))")
 @test mytest("Semisimple.jl","G=coxgroup(:A,3)","A₃")
 @test mytest("Semisimple.jl","s=ss(G,[0,1//2,0])","SemisimpleElement{Root1}: <1,-1,1>")
 @test mytest("Semisimple.jl","centralizer(G,s)","A₃₍₁₃₎=(A₁A₁)Φ₂")
@@ -840,6 +881,7 @@ end
 end
 @testset "Tools.jl" begin
 @test mytest("Tools.jl","valuation.(24,(2,3,5))","(3, 1, 0)")
+@test mytest("Tools.jl","FFE{3}(E(7))","FFE{3}: Z₇₂₉¹⁰⁴")
 @test mytest("Tools.jl","abelian_gens([Perm(1,2),Perm(3,4,5),Perm(6,7)])","2-element Vector{Perm{Int16}}:\n (6,7)\n (1,2)(3,5,4)(6,7)")
 @test mytest("Tools.jl","abelian_invariants(Group(Perm(1,2),Perm(3,4,5),Perm(6,7)))","2-element Vector{Int64}:\n 2\n 6")
 end
@@ -911,6 +953,8 @@ end
 @test mytest("Uch.jl","charnames(uc;TeX=true)","10-element Vector{String}:\n \"\\\\phi_{1,0}\"\n \"\\\\phi_{1,6}\"\n \"\\\\phi_{1,3}'\"\n \"\\\\phi_{1,3}''\"\n \"\\\\phi_{2,1}\"\n \"\\\\phi_{2,2}\"\n \"G_2[-1]\"\n \"G_2[1]\"\n \"G_2[\\\\zeta_3]\"\n \"G_2[\\\\zeta_3^2]\"")
 @test mytest("Uch.jl","W=coxgroup(:B,2)","B₂")
 @test mytest("Uch.jl","uc=UnipotentCharacters(W)","UnipotentCharacters(B₂)\n┌───┬──────────────────────────────────┐\n│γ  │n₀ Deg(γ) Feg   Symbol Fr(γ) label│\n├───┼──────────────────────────────────┤\n│11.│ 1  qΦ₄/2  q²   (12,0)     1   +,-│\n│1.1│ 2 qΦ₂²/2 qΦ₄   (02,1)     1   +,+│\n│.11│ 3     q⁴  q⁴ (012,12)     1      │\n│2. │ 4      1   1     (2,)     1      │\n│.2 │ 5  qΦ₄/2  q²   (01,2)     1   -,+│\n│B₂ │ 6 qΦ₁²/2   0   (012,)    -1   -,-│\n└───┴──────────────────────────────────┘")
+@test mytest("Uch.jl","xdisplay(uc;byfamily=true)","nothing")
+@test mytest("Uch.jl","xdisplay(uc;cols=[1,4])","nothing")
 @test mytest("Uch.jl","W=coxgroup(:G,2)","G₂")
 @test mytest("Uch.jl","uc=UnipotentCharacters(W);","nothing")
 @test mytest("Uch.jl","degrees(uc)","10-element Vector{Pol{Rational{Int64}}}:\n 1\n q⁶\n (1//3)q⁵+(1//3)q³+(1//3)q\n (1//3)q⁵+(1//3)q³+(1//3)q\n (1//6)q⁵+(1//2)q⁴+(2//3)q³+(1//2)q²+(1//6)q\n (1//2)q⁵+(1//2)q⁴+(1//2)q²+(1//2)q\n (1//2)q⁵+(-1//2)q⁴+(-1//2)q²+(1//2)q\n (1//6)q⁵+(-1//2)q⁴+(2//3)q³+(-1//2)q²+(1//6)q\n (1//3)q⁵+(-2//3)q³+(1//3)q\n (1//3)q⁵+(-2//3)q³+(1//3)q")
@@ -962,6 +1006,7 @@ end
 @test mytest("Uch.jl","cuspidal(UnipotentCharacters(complex_reflection_group(4)),3)","4-element Vector{Int64}:\n  3\n  6\n  7\n 10")
 @test mytest("Uch.jl","cuspidal_data(coxgroup(:F,4),1)","9-element Vector{@NamedTuple{levi::Spets{FiniteCoxeterSubGroup{Perm{Int16},Int64}}, cuspidal::Int64, d::Root1}}:\n (levi = F₄, cuspidal = 31, d = 1)\n (levi = F₄, cuspidal = 32, d = 1)\n (levi = F₄, cuspidal = 33, d = 1)\n (levi = F₄, cuspidal = 34, d = 1)\n (levi = F₄, cuspidal = 35, d = 1)\n (levi = F₄, cuspidal = 36, d = 1)\n (levi = F₄, cuspidal = 37, d = 1)\n (levi = F₄₍₂₃₎=B₂₍₂₁₎Φ₁², cuspidal = 6, d = 1)\n (levi = F₄₍₎=Φ₁⁴, cuspidal = 1, d = 1)")
 @test mytest("Uch.jl","cuspidal_data(complex_reflection_group(4),3)","5-element Vector{@NamedTuple{levi::Spets{PRSG{Cyc{Rational{Int64}}, Int16}}, cuspidal::Int64, d::Root1}}:\n (levi = G₄, cuspidal = 3, d = ζ₃)\n (levi = G₄, cuspidal = 6, d = ζ₃)\n (levi = G₄, cuspidal = 7, d = ζ₃)\n (levi = G₄, cuspidal = 10, d = ζ₃)\n (levi = G₄₍₎=Φ₁Φ′₃, cuspidal = 1, d = ζ₃)")
+@test mytest("Uch.jl","cuspidal_data(crg(4),E(3,2))","5-element Vector{@NamedTuple{levi::Spets{PRSG{Cyc{Rational{Int64}}, Int16}}, cuspidal::Int64, d::Root1}}:\n (levi = G₄, cuspidal = 2, d = ζ₃²)\n (levi = G₄, cuspidal = 5, d = ζ₃²)\n (levi = G₄, cuspidal = 7, d = ζ₃²)\n (levi = G₄, cuspidal = 10, d = ζ₃²)\n (levi = G₄₍₎=Φ₁Φ″₃, cuspidal = 1, d = ζ₃²)")
 end
 @testset "Ucl.jl" begin
 @test mytest("Ucl.jl","UnipotentClasses(rootdatum(:sl,4))","UnipotentClasses(sl₄)\n1111<211<22<31<4\n┌────┬───────────────────────────────────────────────────────────────┐\n│u   │D-R dℬ ᵤ B-C   C_𝐆(u) A₃(Φ₁³) A₁(A₁×A₁Φ₁)/-1 .(A₃)/ζ₄ .(A₃)/ζ₄³│\n├────┼───────────────────────────────────────────────────────────────┤\n│4   │222    0 222    q³.Z₄     1:4           -1:2    ζ₄:Id    ζ₄³:Id│\n│31  │202    1 22.    q⁴.Φ₁   Id:31                                  │\n│22  │020    2 2.2 q⁴.A₁.Z₂    2:22          11:11                   │\n│211 │101    3 2..  q⁵.A₁Φ₁  Id:211                                  │\n│1111│000    6 ...       A₃ Id:1111                                  │\n└────┴───────────────────────────────────────────────────────────────┘")
@@ -970,6 +1015,9 @@ end
 @test mytest("Ucl.jl","UnipotentClasses(coxgroup(:G,2),3)","UnipotentClasses(G₂,3)\n1<A₁,(Ã₁)₃<Ã₁<G₂(a₁)<G₂\n┌──────┬───────────────────────────────────────────┐\n│u     │dℬ ᵤ B-C C_𝐆(u)  G₂(Φ₁²) .(G₂) .(G₂)  .(G₂)│\n├──────┼───────────────────────────────────────────┤\n│G₂    │   0  22  q².Z₃   1:φ₁‚₀       ζ₃:Id ζ₃²:Id│\n│G₂(a₁)│   1  20  q⁴.Z₂   2:φ₂‚₁ 11:Id             │\n│Ã₁    │   2  .2     q⁶  Id:φ₂‚₂                   │\n│A₁    │   3  2.  q⁵.A₁ Id:φ″₁‚₃                   │\n│(Ã₁)₃ │   3  ??  q⁵.A₁ Id:φ′₁‚₃                   │\n│1     │   6  ..     G₂  Id:φ₁‚₆                   │\n└──────┴───────────────────────────────────────────┘")
 @test mytest("Ucl.jl","uc=UnipotentClasses(coxgroup(:G,2));","nothing")
 @test mytest("Ucl.jl","t=ICCTable(uc;q=Pol(:q))","Coefficients of Xᵪ on Yᵩ for series L=G₂₍₎=Φ₁² W_G(L)=G₂\n┌──────┬─────────────────────────────┐\n│X\\Y   │G₂ G₂(a₁)⁽²¹⁾ G₂(a₁) Ã₁ A₁  1│\n├──────┼─────────────────────────────┤\n│Xφ₁‚₀ │ 1          .      1  1  1  1│\n│Xφ′₁‚₃│ .          1      .  1  . q²│\n│Xφ₂‚₁ │ .          .      1  1  1 Φ₈│\n│Xφ₂‚₂ │ .          .      .  1  1 Φ₄│\n│Xφ″₁‚₃│ .          .      .  .  1  1│\n│Xφ₁‚₆ │ .          .      .  .  .  1│\n└──────┴─────────────────────────────┘")
+@test mytest("Ucl.jl","uc=UnipotentClasses(coxgroup(:F,4));","nothing")
+@test mytest("Ucl.jl","uc.classes[10:end]","7-element Vector{UnipotentClass}:\n UnipotentClass(C₃(a₁))\n UnipotentClass(F₄(a₃))\n UnipotentClass(C₃)\n UnipotentClass(B₃)\n UnipotentClass(F₄(a₂))\n UnipotentClass(F₄(a₁))\n UnipotentClass(F₄)")
+@test mytest("Ucl.jl","xdisplay(uc.classes[10:end],shoji=true)","nothing")
 @test mytest("Ucl.jl","W=coxgroup(:F,4)","F₄")
 @test mytest("Ucl.jl","H=reflection_subgroup(W,[1,3])","F₄₍₁₃₎=A₁×Ã₁Φ₁²")
 @test mytest("Ucl.jl","induced_linear_form(W,H,[2,2])","4-element Vector{Int64}:\n 0\n 1\n 0\n 0")
@@ -1010,6 +1058,7 @@ end
 @test mytest("Urad.jl","U(4=>5,2=>4)","u2(4)u4(5)u8(-20)")
 @test mytest("Urad.jl","W=coxgroup(:E,8);U=UnipotentGroup(W)","UnipotentGroup(E₈)")
 @test mytest("Urad.jl","u=U(map(i->i=>Z(2)*Mvp(Symbol(\"x\",Char(i+0x2080))),1:8)...)","u1(x₁)u2(x₂)u3(x₃)u4(x₄)u5(x₅)u6(x₆)u7(x₇)u8(x₈)")
+@test mytest("Urad.jl","cut(xrepr(u^16;limit=true,root=true),before=\"u\",width=60)","nothing")
 @test mytest("Urad.jl","u^32","()")
 @test mytest("Urad.jl","W=coxgroup(:G,2)","G₂")
 @test mytest("Urad.jl","U=UnipotentGroup(W);@Mvp x,y","nothing")
@@ -1079,6 +1128,10 @@ end
 @test mytest("Weyl.jl","describe_involution(W,w)","1-element Vector{Int64}:\n 3")
 @test mytest("Weyl.jl","w==longest(reflection_subgroup(W,[3]))","true")
 @test mytest("Weyl.jl","Weyl.parabolic_subgroups(coxgroup(:A,3))","15-element Vector{Vector{Int64}}:\n []\n [1]\n [2]\n [3]\n [4]\n [5]\n [6]\n [1, 2]\n [1, 3]\n [1, 5]\n [2, 3]\n [2, 6]\n [3, 4]\n [4, 5]\n [1, 2, 3]")
+@test mytest("Weyl.jl","W=coxgroup(:G,2)","G₂")
+@test mytest("Weyl.jl","cartan(W)","2×2 Matrix{Int64}:\n  2  -1\n -3   2")
+@test mytest("Weyl.jl","W.rootdec","12-element Vector{Vector{Int64}}:\n [1, 0]\n [0, 1]\n [1, 1]\n [1, 2]\n [1, 3]\n [2, 3]\n [-1, 0]\n [0, -1]\n [-1, -1]\n [-1, -2]\n [-1, -3]\n [-2, -3]")
+@test mytest("Weyl.jl","reflrep(W)","2-element Vector{Matrix{Int64}}:\n [-1 0; 1 1]\n [1 3; 0 -1]")
 @test mytest("Weyl.jl","rootdatum(cartan(:A,3))==coxgroup(:A,3)","true")
 @test mytest("Weyl.jl","rootdatum(:pgl,3)","pgl₃")
 @test mytest("Weyl.jl","rootdatum(:gl,3)==rootdatum(\"gl\",3)","true")
@@ -1101,7 +1154,7 @@ end
 @test mytest("complexr.jl","length(G)","24")
 @test mytest("complexr.jl","G*coxgroup(:A,2)","G₄×A₂")
 @test mytest("complexr.jl","complex_reflection_group(1,1,3)","gl₃")
-@test mytest("complexr.jl","crg(4)","G₄")
+@test mytest("complexr.jl","crg(5,3)","G(3)₅")
 end
 @testset "cp.jl" begin
 @test mytest("cp.jl","C=CorranPicantinMonoid(3,3)","CorranPicantinMonoid(3,3,3)")
@@ -1136,6 +1189,7 @@ end
 end
 @testset "gendec.jl" begin
 @test mytest("gendec.jl","W=rootdatum(:psu,5)","psu₅")
+@test mytest("gendec.jl","generic_decomposition_matrix(W,13)","nothing")
 @test mytest("gendec.jl","generic_decomposition_matrix(W,10)","Φ₁₀-decomposition matrix for psu₅\n┌──────┬─────────────────────────┐\n│      │ps 21 ps ps ps 2111 11111│\n├──────┼─────────────────────────┤\n│2.    │ 1  .  .  .  .    .     .│\n│²A₂:2 │ .  1  .  .  .    .     .│\n│11.   │ .  .  1  .  .    .     .│\n│1.1   │ 1  .  .  1  .    .     .│\n│.2    │ .  .  .  .  1    .     .│\n│²A₂:11│ .  1  .  .  .    1     .│\n│.11   │ .  .  .  1  .    .     1│\n└──────┴─────────────────────────┘")
 @test mytest("gendec.jl","W=rootdatum(:psu,6)","psu₆")
 @test mytest("gendec.jl","L=reflection_subgroup(W,[1,2,4,5])","psu₆₍₁₂₄₅₎=(A₂A₂)₍₁₂₄₃₎Φ₁")

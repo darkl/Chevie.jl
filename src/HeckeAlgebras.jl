@@ -622,7 +622,6 @@ julia> representation(H,7)
 function Chars.representation(H::Union{HeckeAlgebra,HeckeCoset},i::Integer)
   tt=refltype(H.W)
   pt=perm(inv(sortPerm(indices(tt))))
-  if isempty(tt) return Matrix{Int}[] end
   if isempty(tt) 
    return H isa HeckeCoset ? (gens=Matrix{Int}[], F=fill(0,0,0)) : Matrix{Int}[]
   end
@@ -632,15 +631,16 @@ function Chars.representation(H::Union{HeckeAlgebra,HeckeCoset},i::Integer)
       r=representation(t,j,
         chevieget(t,:HeckeRepresentation,H.H.para[indices(t.orbit[1])],
                   rootpara(H.H),j))
-      if r==nothing return nothing end
+      if r==nothing return end
       r isa Vector ? (gens=r,F=one(r[1])) : r # untwisted component
     else
       r=chevieget(t,:HeckeRepresentation,H.para[indices(t)],
                   H.rootpara[indices(t)],j)
-      if r==nothing return nothing end
+      if r==nothing return end
       r
     end
   end
+  if nothing in mm return end
   if H isa HeckeCoset 
     gens=getindex.(mm,:gens); F=getindex.(mm,:F)
     F=length(F)==1 ? F[1] : kron(F...)
@@ -794,7 +794,7 @@ function PermRoot.reflection_representation(H::HeckeAlgebra)
       a[j,j]=q
       a[j,i]-=C[i,j]
     end
-    -H.para[1][2]*a
+    -H.para[1][2].*a
   end)
 end
 
@@ -828,8 +828,8 @@ function Chars.WGraphToRepresentation(H::HeckeAlgebra,gr::Vector)
   if !equalpara(H)
     error("cell representations for unequal parameters not yet implemented")
   end
-  S=-H.para[1][2]*WGraphToRepresentation(length(H.para),gr,
-                                         rootpara(H)[1]//H.para[1][2])
+  S=map(x->x.*-H.para[1][2],WGraphToRepresentation(length(H.para),gr,
+                                         rootpara(H)[1]//H.para[1][2]))
   if !isrepresentation(H,S;details=true) error() end
   improve_type(S)
 end
@@ -884,7 +884,7 @@ end
 
 #--------------------------------------------------------------------------
 const MM=ModuleElt # HModuleElt is 3 times slower
-# TH=typeof Algebra P=typeof(keys) [Perms] C=typeof(coeffs)
+# b=basis TH=typeof(Algebra) C=typeof(coeffs) P=typeof(keys) [Perms]
 struct HeckeElt{b,TH,C,P}
   d::MM{P,C}
   H::TH
@@ -907,6 +907,12 @@ Algebras.basis(::HeckeElt{b})where b=b
 # HeckeElts are scalars for broadcasting
 Base.broadcastable(h::HeckeElt)=Ref(h)
 
+Base.:+(a::HeckeElt{t,TH,C}, b::Union{C,Number})where{t,TH,C}=a+one(a.H)*b
+Base.:-(a::HeckeElt{t,TH,C}, b::Union{C,Number})where{t,TH,C}=a-one(a.H)*b
+Base.:+(b::Union{C,Number},a::HeckeElt{t,TH,C})where{t,TH,C}=one(a.H)*b+a
+Base.:-(b::Union{C,Number},a::HeckeElt{t,TH,C})where{t,TH,C}=one(a.H)*b-a
+
+Base.:+(a::HeckeElt{t}, b::HeckeElt{t})where t=clone(a,a.d+b.d)
 Base.:+(a::HeckeElt{t}, b::HeckeElt{t})where t=clone(a,a.d+b.d)
 Base.:+(a::HeckeElt{t}, b::HeckeElt{t1})where {t,t1}=a+HeckeElt{t}(b)
 Base.:-(a::HeckeElt)=clone(a,-a.d)
@@ -962,12 +968,12 @@ function Chars.representation(h::HeckeElt,r)
   if H isa HeckeCoset
     res=zero(r.gens[1])
     for (p,c) in h
-      res+=c*prod(r.gens[word(H.W,p)],init=one(r.gens[1]))*r.F
+      res+=c.*prod(r.gens[word(H.W,p)],init=one(r.gens[1]))*r.F
     end
   else
     res=zero(r[1])
     for (p,c) in h
-      res+=c*prod(r[word(H.W,p)],init=one(r[1]))
+      res+=c.*prod(r[word(H.W,p)],init=one(r[1]))
     end
   end
   res

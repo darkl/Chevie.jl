@@ -17,7 +17,7 @@ chevieset(:H3, :InvariantModel, Dict{Symbol, Any}(
   :coroots=>[[(5+root(5))//40,(-1-root(5))//4,(-3+root(5))//16],
      [-3root(5)//20,1//2,(2-root(5))//8],[3root(5)//20,1//2,(2+root(5))//8]],
   :conj=>[[(5-root(5))//2,-root(5),-1+root(5)],[-2root(5),1,0],[2root(5),1,0]]))
-# usual matgens^conj=invariant matgens
+# usual reflrep^conj=invariant reflrep
 
 chevieset(:H3, :nconjugacy_classes, 10)
 
@@ -138,7 +138,7 @@ end)
 chevieset(:H3, :HeckeRepresentation, function (para, rootpara, i)
   v=ismissing(rootpara[1]) ? root(-para[1][1]//para[1][2]) :
          -rootpara[1]//para[1][2]
-  -para[1][2]*WGraphToRepresentation(3,chevieget(:H3, :WGraph)(i),v)
+  map(x->-para[1][2].*x,WGraphToRepresentation(3,chevieget(:H3, :WGraph)(i),v))
 end)
 
 chevieset(:H3, :UnipotentCharacters, function ()

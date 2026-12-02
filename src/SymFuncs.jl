@@ -123,7 +123,7 @@ of the basis `π` in the basis `s`.
 To use the basis `π`, we recommend that you do
 ```julia-rep1
 julia> Pi=SymFuncs.π;
-```end
+```
 in order not to destroy the constant `π`.
 
 The following are equivalent
@@ -462,7 +462,7 @@ and
 
 ``π(p([n]ᵢ))=(∑_{j=1}^{j=e}ζ_e^{(j-1)*(i-1)}π([n]ⱼ))/e``
 
-```julia_repl
+```julia-rep1
 julia> p(Pi(Int[],Int[],[3],Int[]))
 -ζ₄p...₃-p..₃.+ζ₄p.₃..+p₃...
 ```

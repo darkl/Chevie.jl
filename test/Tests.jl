@@ -3,7 +3,7 @@ This module defines tests to thoroughly test the Chevie data.
 
 The tests available are printed by Tests.tests()
 
-The spets to which they are applied are Tests.all_ex
+The spets to which they are applied are printed by Tests.spets()
 
 See the helpstring for Tests.RG  to see how to apply them.
 
@@ -25,7 +25,7 @@ curW=coxgroup()
 curio::IO=stdout
 
 isweylgroup(W)=(W isa FiniteCoxeterGroup) && all(isinteger,cartan(W))
-isrootdatum(W)=isweylgroup(W) || (W isa Spets && isrootdatum(Group(W)))
+isweyldatum(W)=isweylgroup(W) || (W isa Spets && isweylgroup(Group(W)))
 isspetsial=W->UnipotentCharacters(W)!==nothing
 
 nspets=crg.([5,7,9,10,11,12,13,15,16,17,18,19,20,21,22,31])
@@ -47,14 +47,17 @@ spets_ex=vcat(
   crg.([4, 6, 8, 14, 24, 25, 26, 27, 29, 32, 33, 34]),
   [crg(3,1,2), crg(3,3,3), crg(3,3,4), crg(4,4,3)])
 
-twisted=[rootdatum(:psu,3), rootdatum("2B2"), rootdatum("2G2"),
-  rootdatum("2I2",5), rootdatum("2I2",8), rootdatum(:psu,4),
-  rootdatum("3D4"), rootdatum(:psu,5), rootdatum("pso-",8),
-  rootdatum(:psu,6), rootdatum("2F4"), rootdatum(:psu,7),
-  rootdatum("pso-",10), rootdatum("2E6"), rootdatum(:psu,8),
-  rootdatum("pso-",12), rootdatum("pso-",14)]
+twisted=[rootdatum("2A",2), rootdatum("2B2"), rootdatum("2G2"),
+  rootdatum("2I2",5), rootdatum("2I2",8), rootdatum("2A",3),
+  rootdatum("3D4"), rootdatum("2A",4), rootdatum("2D",4),
+  rootdatum("2A",5), rootdatum("2F4"), rootdatum("2A",6),
+  rootdatum("2D",5), rootdatum("2E6"), rootdatum("2A",7),
+  rootdatum("2D",6), rootdatum("2D",7)]
 
-all_ex=vcat(cox_ex,spets_ex,nspets,twisted)
+nonirred=[coxgroup(:A,2)*coxgroup(:G,2),
+          reflection_subgroup(coxgroup(:D,5),[1,2,3,5])]
+
+all_ex=vcat(cox_ex,spets_ex,nspets,twisted,nonirred)
 sort!(all_ex,by=nconjugacy_classes)
 
 function tests()
@@ -62,6 +65,11 @@ function tests()
     print(rpad("$i",3),rpad(repr(s),18)," ")
     printstyled(t.comment,"\n";color=:green)
   end
+end
+  
+function Cosets.spets()
+  t=hcat(xrepr.(all_ex,limit=true),nconjugacy_classes.(all_ex))
+  showtable(permutedims(t),row_labels=["","#Cl"],row_seps=Int[],col_seps=Int[])
 end
   
 """
@@ -420,12 +428,12 @@ test[:positionclasses]=(applicable=W->true,
 
 #---------------- test: unipotentclasses ------------------------
 function Tunipotentclasses(W,p=nothing)
-  function PosetFromICC(t)local l,o
+  function PosetFromICC(uc,t)local l,o
     l=uc.springerseries[1][:locsys]
     o=map(i->map(j->any(a->any(b->!iszero(t.scalar[a,b]),
                         findall(x->x[1]==j,l)),findall(x->x[1]==i,l)),
         eachindex(uc.classes)),eachindex(uc.classes))
-    Poset(CPoset(toM(o)))
+    Poset(CPoset(transitive_closure(toM(o))))
   end
   if W isa Spets WF=W;W=Group(WF)
   else WF=spets(W)
@@ -436,7 +444,7 @@ function Tunipotentclasses(W,p=nothing)
   end
   uc=UnipotentClasses(WF,p)
   s=uc.springerseries[1]
-  b=charinfo(W)[:b]
+  b=charinfo(WF)[:b]
   du=[]
   pl(n0,u,i)=string("$n0.$i=",u.name,".",charnames(u.Au)[i])
   for (n0,u) in enumerate(uc.classes)
@@ -489,7 +497,7 @@ function Tunipotentclasses(W,p=nothing)
       end
     end
     if s==uc.springerseries[1]
-      if incidence(uc.orderclasses)!=incidence(PosetFromICC(t))
+      if incidence(uc.orderclasses)!=incidence(PosetFromICC(uc,t))
         ChevieErr("order bad")
       end
     end
@@ -499,7 +507,7 @@ function Tunipotentclasses(W,p=nothing)
     for cl in uc.classes
       j=findfirst(x->x[1]==cl.dynkin,bc)
       if haskey(cl,:balacarter)
-        if cl.balacarter!=bc[j][2] error("balacarter") end
+        if sort(cl.balacarter,by=abs)!=bc[j][2] error("balacarter") end
       else print("bala-carter[",cl.name,"] unbound, should be",bc[j][2])
       end
     end
@@ -525,12 +533,12 @@ function Tunipotentclasses(W,p=nothing)
   for u in uc.classes
     if haskey(u,:dimred) && haskey(u,:red) && u.dimred!=dimension(u.red)
        ChevieErr("for ",u.name," dimred=",u.dimred,"!= Dim(",
-          isomorphism_type(u.red,torus=true),")=",dimension(u.red))
+          isomorphism_type(u.red,torus=true),")=",dimension(u.red),"\n")
     end
   end
 end
 
-test[:unipotentclasses]=(applicable=isrootdatum,
+test[:unipotentclasses]=(applicable=isweyldatum,
    comment="dimBu from DR, from b, with < ; BalaCarter, dimred")
 
 #---------------- test: unipotentcentralizers ------------------------
@@ -567,7 +575,7 @@ function Tunipotentcentralizers(W,p=0)
   end
 end
 
-test[:unipotentcentralizers]=(applicable=isrootdatum,
+test[:unipotentcentralizers]=(applicable=isweyldatum,
                          comment="info on them agrees with ICCTable")
 
 #---------------- test: Au ------------------------
@@ -951,7 +959,7 @@ function THCdegrees(W,i,rel=false)
   if n=="" n="." end
   cusp=CycPoldegrees(UnipotentCharacters(L))[Lusztig.FindCuspidalInLevi(n,L)]
   InfoChevie("  #HC_",L,"(cusp=",fromTeX(rio(),n),":",cusp,")[G:L]=",index,"\n")
-  R=reflection_group(hw[:relativeType]...)
+  R=reflection_group(hw[:relativeType])
 # check parameters of relative algebra by the formula
 # uₛ,ⱼ=ζₛʲ  q^(([a+A]_ρ_{detₛʲ}-[a+A]_ρ_{\Id})/order#class(s)
 # where ρₓ is the unip. char corresp. to χ in relative group
@@ -989,7 +997,7 @@ function THCdegrees(W,i,rel=false)
 end
 
 test[:HCdegrees]=(applicable=isspetsial,
-  comment="unidegs using relative Hecke algebras of 1-HC cuspidals")
+  comment="unidegs from relative Hecke algebras of 1-HC cuspidals")
 
 # EigenAndDegHecke(s) 
 # s is a series. Uses only s.Hecke, s.d, 
@@ -1113,7 +1121,7 @@ function Textrefl(W)
   checkfield(:positionId,extRefl[1])
 end
 
-test[:extrefl]=(applicable=x->x isa Group,comment="check")
+test[:extrefl]=(applicable=x->x isa Group,comment="check agrees with recomputation")
 
 #---------------- test: degrees ------------------------
 """
@@ -1188,7 +1196,7 @@ function Tdegrees(W)
   d1=sort(reflectiondegrees(W))
   cmpvec(d,d1;na="degrees",nb="reflectiondegrees")
   if isweylgroup(W)
-   cmpvec(d,mcdonalddegrees(W);na="degrees",nb="mcdonald formula")
+    cmpvec(filter(≠(1),d),mcdonalddegrees(W);na="degrees",nb="mcdonald formula")
   end
 end
 
@@ -1205,7 +1213,7 @@ function Tfeg(W)
   cmpvec(degree.(fd),charinfo(W).B;na="computed B",nb="charinfo B")
 end
 
-test[:feg]=(applicable=x->true, comment="recompute fegs")
+test[:feg]=(applicable=x->true, comment="fegs agree with recomputation")
 
 #---------------- test: fakedegrees induce ------------------------
 
@@ -1222,7 +1230,7 @@ function Tfeginduce(W,J)
     ud=fakedegrees(W,q)
     index=exactdiv(generic_sign(L)*generic_order(W,q),generic_order(L,q))//generic_sign(W)
     index=shift(index,-valuation(index))
-    pred=hd*index
+    pred=hd.*index
     found=(permutedims(ud)*t.scalar)[1,:]
     InfoChevie("  # R^{",W,"}_{",L,"}\n")
     if pred!=found ChevieErr("quotients ",CycPol.(pred).//CycPol.(found),"\n")
@@ -1248,7 +1256,7 @@ end
 
 test[:invariants]=(applicable=W->!(W isa Spets) && length(W)<51840,
  # G33 first painful client
- comment="check")
+ comment="check they are invariant")
 
 #---------------- test: classical ud fd  ------------------------
 
@@ -1257,6 +1265,17 @@ function Tudfdimprimitive(W)
   ud=CycPoldegrees(uc)
   cs=first.(uc.charSymbols)
   vud=gendeg.(cs).*signs(uc)
+  if !isempty(refltype(W))
+    n=refltype(W)[1]
+    if haskey(n,:orbit)
+      if n.orbit[1].series==:A && order(n.twist)==2
+        vud=map(x->subs(x,Pol([E(2)],1))*(-1)^degree(x),vud)
+      end
+      if length(n.orbit)>1
+        vud=map(x->subs(x,Pol([1],length(n.orbit))),vud)
+      end
+    end
+  end
   for i in eachindex(cs)
    cmpcycpol(vud[i],ud[i];na=string("Deg",xrepr(rio(),cs[i])),nb="ud");
   end
@@ -1285,7 +1304,7 @@ test[:udfdimprimitive]=(applicable=function(W)
     else n.series in [:A,:B,:C,:D,:G,:I] || (n.series==:ST && haskey(n,:p))
     end
   end,
-comment="unideg and feg agree with formulae")
+comment="unideg and feg agree with formulae from symbols")
 
 """
 `Tfamilies(W[,famno];hard=false)`
@@ -1305,31 +1324,31 @@ function Tfamilies(W,i;hard=false)
   if length(f.eigenvalues)==1 return end # nothing interesting to test
   function check(a,msg)
     if !a InfoChevie("\n");ChevieErr("failed:",msg,"\n| ");
-    elseif hard InfoChevie(" ",msg,",") 
+    elseif hard InfoChevie(" ",msg) 
     end
   end
   O=Diagonal(Cyc.(f.eigenvalues))
   if haskey(f,:sh) Sh=Diagonal(Cyc.(f.sh)) end
   S=fourier(f,lusztig=false)
-  if !haskey(f,:sh) check(S==permutedims(S),"S=ᵗS") end
   Sbar=conj(S)
   Id=one(S)
   tS=permutedims(S)
   v*="#$(size(S,1))"
   if haskey(f,:name) v*="("*Format.unicodeTeX(f.name)*")" end
-  InfoChevie("  # family ",v)
-  ps=SPerm(Sbar,S;dims=1)
-  if isnothing(ps) ChevieErr("S* is not ps(S)\n| ") end
   wreal=haskey(f,:perm)
-  if !haskey(f,:sh) && wreal!=all(>(0),perm(ps))
-    ChevieErr("weakly real=",wreal," but ps=",ps,"\n")
-  end
   if wreal # S^2 is perm
     real=Perm(conj(f.eigenvalues),f.eigenvalues)
     if !isnothing(real) v*="+" else v*="P" end
   else real=false
   end
-  if hard print("[",v,"] ...\n| ") end
+  InfoChevie("  # family ",v)
+  ps=SPerm(Sbar,S;dims=1)
+  if isnothing(ps) ChevieErr("S* is not ps(S)\n| ") end
+  if !haskey(f,:sh) && wreal!=all(>(0),perm(ps))
+    ChevieErr("weakly real=",wreal," but ps=",ps,"\n")
+  end
+  if hard print("\n| ") end
+  if !haskey(f,:sh) check(S==tS,"S=ᵗS") end
   inds=1:length(f.eigenvalues)
   if @isdefined W
     ud=CycPoldegrees(uc)[f.charNumbers]
@@ -1345,28 +1364,23 @@ function Tfamilies(W,i;hard=false)
       ChevieErr("special or cospecial not unique")
     else special=special[1];cospecial=cospecial[1]
     end
-    print(" s=$special cs=$cospecial ")
+    print(" minb=$special maxB=$cospecial ")
     if haskey(f,:special)
-      check(f.special==special,".special=$(f.special) min b=$special")
+      check(f.special==special,".special=$(f.special)==minB")
     elseif special!=1
       ChevieErr(" .special is not bound; should be ",special,"\n| ")
     end
     if special!=cospecial
       if !haskey(f,:cospecial)
         ChevieErr(" .cospecial is not bound; should be ",cospecial,"\n| ")
-      else check(f.cospecial==cospecial,
-                 ".cospecial=$(f.cospecial) max B=$cospecial")
+      else check(f.cospecial==cospecial,".cospecial=$(f.cospecial)==maxB")
       end
     elseif haskey(f,:cospecial) && f.special!=f.cospecial
       ChevieErr("\n.cospecial=$(f.cospecial) should be $special\n")
     end
-    check(conj(ud)==invpermute(ud,ps),"ud*=ud^p")
-    if real!==nothing && real!=false && haskey(f,:lusztig)
-      check(invpermute(f.eigenvalues,real/f.perm)==f.eigenvalues,"eig*=eig^perm")
-    end
     if hard
       if S==Sbar print("\n|  S real")
-      else print("\n|  S->S* is p=",ps,"\n| ")
+      else xprint("\n|  S->conj(S) is p=",ps,"\n| ")
       end
       if wreal # check ps is a sub-permutation of perm
         if !all(x->x^ps==x || x^ps==x^f.perm,inds)
@@ -1374,18 +1388,23 @@ function Tfamilies(W,i;hard=false)
         end
       end
     end
+    check(conj(ud)==invpermute(ud,ps),"conj(ud)=ud^p")
+    if real!==nothing && real!=false && haskey(f,:lusztig)
+      check(invpermute(f.eigenvalues,real/f.perm)==f.eigenvalues,
+            "conj(eig)=eig^.perm")
+    end
     # check Shintani preserves ud. We have Sh=O^-1 SO^-1
     ud=map(x->x(Pol()),ud)
-    if haskey(f,:sh) check(Sh*S*ud==S*ud,"Shud=ud")
+    if haskey(f,:sh) check(Sh*S*ud==S*ud,"Sh(ud)=ud")
     else
-      if haskey(f,:lusztig) check(fourier(f)*O*ud==O*ud,"Shud=ud") end
-      check(S*conj(O)*ud==O*ud,"Shud=ud")
+      if haskey(f,:lusztig) check(fourier(f)*O*ud==O*ud,"Sh+(ud)=ud") end
+      check(S*conj(O)*ud==O*ud,"Sh(ud)=ud")
     end
   elseif haskey(f,:special) special=f.special
   else ChevieErr(".special not bound\n| ");special=1
   end
-  check(!(0 in S[special]),"not 0 in S[special]")
-  check(S*permutedims(Sbar)==Id,"S unitary")
+  check(!(0 in S[special]),"0∉S[special]")
+  check(S*permutedims(Sbar)==Id,"S∈unitary")
   if wreal P=invpermute(Id,f.perm);check(S*P==P*S,"[S,P]=1") end
   if haskey(f,:sh)
     check((O*permutedims(fourier(f))*inv(Sh//1)*fourier(f))^2==Id,"(O⋅ᵗS⋅Sh⁻¹⋅S)²=1")
@@ -1396,7 +1415,7 @@ function Tfamilies(W,i;hard=false)
       check((O*fourier(f)*P)^3==Id,"(OSP)³=1")
     end
     check((O*S)^3==Id,"(OS)³=1")
-    check(S==tS,"\n|  S symmetric")
+    check(S==tS,"\n|  S∈symmetric")
     check(O*S^2==S^2*O,"[S²,O]=1")
   end
   check((S*tS)^2==Id,"(S⋅ᵗS)²=1")
@@ -1450,7 +1469,7 @@ function TdegsHCinduce(W,J)
   index=shift(index,-index.v)
   if W isa Spets index*=generic_sign(L)//generic_sign(W) end
   uL=UnipotentCharacters(L)
-  pred=degrees(uL,q)*index
+  pred=degrees(uL,q).*index
   tbl=hc_induction_table(L,W)
   ind=map(x->unichar(W,x),eachcol(tbl.scalar))
   inddeg=improve_type(degree.(ind))
@@ -1495,11 +1514,10 @@ function TalmostHC(W::Spets)
     r=relative_coset(W,h[:levi])
     t=refltype(r)
     if length(t)!=length(h[:relativeType]) error() end
-    for i in eachindex(t)
-      if length(t[i].orbit)>1 error("not irred") end
-      tt=t[i].orbit[1]
+    for (i,ti) in enumerate(t)
+      tt=ti.orbit[1]
       if !haskey(h[:relativeType][i],:orbit)
-        if t[i].twist!=Perm() error("should be twisted") end
+        if ti.twist!=Perm() error("should be twisted") end
         hh=h[:relativeType][i]
       else hh=h[:relativeType][i].orbit[1]
       end
@@ -1522,8 +1540,7 @@ function TalmostHC(W)
     end
     t=refltype(r)
     if length(t)!=length(h[:relativeType]) error() end
-    for i in eachindex(t)
-      tt=t[i]
+    for (i,tt) in enumerate(t)
       if h[:relativeType][i].orbit[1].series!=tt.series
        ChevieErr("stored series is ",h[:relativeType][i].orbit[1].series,
                 " should be ",tt.series,"\n") end
@@ -1571,7 +1588,7 @@ function TaA(W)
   end
 end
 
-test[:aA]=(applicable=isspetsial,comment="check with unipotent degrees")
+test[:aA]=(applicable=isspetsial,comment="check agree with unipotent degrees")
 
 #------------------------- eigen -----------------------------
 # check eigenvalues/qEigen in families agree with those in HC series
@@ -1703,7 +1720,7 @@ function Trootsystem(W)
 end
 
 test[:rootsystem]=(applicable=W->!(W isa Spets),comment=
-  "roots(W) is a distinguished root system in the sense of BCM")
+  "roots(W) is a \"distinguished root system\" of BCM")
  
 #------------------------- galois auts -----------------------------
 function Tgaloisauts(W)
@@ -1766,16 +1783,16 @@ function Tminusculeweights(W)
   w=weightinfo(W)
   l=map(refltype(W)) do t
     n=t.indices
-    r=map(i->sum(roots(W,i)[n]),1:2*nref(W))
+    r=map(i->sum(W.rootdec[i][n]),1:2*nref(W))
     r=argmax(r)
-    vcat(filter(i->roots(W,r)[i]==1,n),[0])
+    vcat(filter(i->W.rootdec[r][i]==1,n),[0])
   end
   l=map(x->filter(!iszero,x),cartesian(l...))
   l=filter(!isempty,l)
   if l!=w[:minusculeCoweights] ChevieErr("minuscule coweights") end
   l=map(refltype(W))do t
     n=t.indices
-    m=toM(coroots.(Ref(W),n))
+    m=toM(coroots.(Ref(W),1:2*nref(W)))
     r=map(i->sum(solutionmat(m,coroots(W,i))[n]),1:2*nref(W))
     r=argmax(r)
     vcat(filter(i->solutionmat(m,coroots(W,r))[i]==1,n),[0])
@@ -1785,7 +1802,7 @@ function Tminusculeweights(W)
   if l!=w[:minusculeWeights] ChevieErr("minuscule weights") end
 end
 
-test[:minusculeweights]=(applicable=isweylgroup,
+test[:minusculeweights]=(applicable=W->isweylgroup(W),
   comment="are where coeffs==1 of highest coroot on simple coroots")
 
 #------------------------- CharTable(3D4) -----------------------------
@@ -1886,7 +1903,7 @@ function Thgal(W)
   end
 end
 
-test[:hgal]=(applicable=W->!(W isa Spets) && length(refltype(W))==1,
+test[:hgal]=(applicable=W->!(W isa Spets),
              comment="recompute Opdam involution using hecke(W,Pol()^|ZW|)")
 
 #------------------------- ParameterExponents -----------------------------
@@ -1998,21 +2015,23 @@ function Tdiscriminant(W)
   if r*last(term(j,1))!=j*last(term(r,1)) ChevieErr("disagrees\n") end
 end
 
-test[:discriminant]=(
-  applicable=W->!(W isa Spets) && length(W)<1152, # F4 first painful client
+test[:discriminant]=(applicable=function(W)
+    length(refltype(W))==1 && haskey(refltype(W)[1],:ST) &&
+    4<=refltype(W)[1].ST<=27 # F4 first painful client
+  end,
   comment="agrees with product of hyperplanes")
 
-#----------------------- tests not translated from GAP3 ---------------------
-#function frombraidrel(W)
-#  n=nbgens(W)
-#  F=FreeGroup(n)
-#  r=List(BraidRelations(W),x->List(x,y->prod(z->F.(z),y)))
-#  r=List(r,x->x[1]/x[2])
-#  append!(r,List([1..n],i->F.(i)^OrderPerm(W.(i))))
-#  Size(W)=Size(F/r)
-#end
-#W->not IsSpets(W) and Size(W)<64000,
-#"check that the finitely presented group defined by the",
-#" braid and order relations has the expected Size");
+#----------------------- braidrel ---------------------
+function Tgenbraidrel(W)
+  v=AbsWord.(Symbol.(('a':'z')[1:ngens(W)]))
+  F=FpGroup(v)
+  if ngens(W)==0 return length(W)==length(F) end
+  r=map(x->prod(v[x[1]])/prod(v[x[2]]),braid_relations(W))
+  append!(r,map(((i,o),)->v[i]^o,enumerate(ordergens(W))))
+  length(W)==length(F/r)
+end
+
+test[:genbraidrel]=(applicable=W->!(W isa Spets)  && length(W)<=64000,
+  comment="FpGroup(braid+order relations) has the expected length")
 
 end

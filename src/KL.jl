@@ -86,7 +86,9 @@ julia> c=left_cells(W)
  LeftCell<H₃: duflo=(9,12) character=φ₅‚₂>
  LeftCell<H₃: duflo=(5,11) character=φ₅‚₂>
  LeftCell<H₃: duflo=13 character=φ₅‚₂>
- ⋮
+ LeftCell<H₃: duflo=46 character=φ₅‚₂>
+ LeftCell<H₃: duflo=79 character=φ₅‚₂>
+ LeftCell<H₃: duflo=(3,15) character=φ₃‚₆+φ₃‚₈>
  LeftCell<H₃: duflo=(8,13) character=φ₃‚₆+φ₃‚₈>
  LeftCell<H₃: duflo=(1,15) character=φ₃‚₆+φ₃‚₈>
  LeftCell<H₃: duflo=3 character=φ₃‚₁+φ₃‚₃>
@@ -391,9 +393,7 @@ julia> ref=reflrep(H)
  [-1 0 0; -v² v² 0; 0 0 v²]
  [v² -2 0; 0 -1 0; 0 -v² v²]
  [v² 0 0; 0 v² -1; 0 0 -1]
-```
 
-```julia-rep1
 julia> c=CharTable(H).irr[charinfo(W).extRefl[[2]],:]
 1×10 Matrix{Pol{Int64}}:
  3  2v²-1  v⁸-2v⁴  -3v¹²  2v²-1  v⁴  v⁴-2v²  -v⁶  v⁴-v²  0
@@ -401,7 +401,7 @@ julia> c=CharTable(H).irr[charinfo(W).extRefl[[2]],:]
 julia> hcat(char_values.(C.(classreps(W)),Ref(c))...)
 1×10 Matrix{Pol{Int64}}:
  3  -v-v⁻¹  0  0  -v-v⁻¹  2  0  0  1  0
-``` 
+```
 """
 function Cbasis(H::HeckeAlgebra)
   rootpara(H)
@@ -1063,7 +1063,7 @@ julia> sum(l.*map(i->almostchar(W,i),eachindex(l)))
 """
 function Lusztigaw(W,w)
   v=Pol()
-  l=char_values(Tbasis(hecke(W,v^2;rootpara=v))(w))*(-v)^-length(W,w)
+  l=char_values(Tbasis(hecke(W,v^2;rootpara=v))(w)).*(-v)^-length(W,w)
   map((c,a)->c[-a],l,charinfo(W).a)
 end
 
@@ -1094,7 +1094,7 @@ julia> sum(l.*map(i->almostchar(W,i),eachindex(l)))
 """
 function LusztigAw(W,w)
   v=Pol()
-  l=char_values(Tbasis(hecke(W,v^2;rootpara=v))(w))*v^-length(W,w)
+  l=char_values(Tbasis(hecke(W,v^2;rootpara=v))(w)).*v^-length(W,w)
   map((c,a)->c[nref(W)-a],l,charinfo(W).A)
 end
 
