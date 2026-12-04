@@ -1369,6 +1369,9 @@ classes,  available in `t.cardClass`; in this case displaying `t` will show
 the  cardinal  of  the  centralizers  of  unipotent  elements, available in
 `t.centClass`.
 
+Numeric scalars retain arbitrary precision for subsequent Green and Fourier
+row transforms.
+
 For an integer `q`, choose a compatible record using
 `UnipotentClasses(W,p;q)`. Incompatible field branches are rejected, including
 when a previously discarded central character becomes Frobenius-stable again.
@@ -1502,6 +1505,11 @@ function XTable(uc::UnipotentClasses;q=Mvp(:q),classes=false)
       res.centClass[b]=generic_order(uc.spets)(q).//res.cardClass[b]
     end
     res.scalar=improve_type(res.scalar)
+    # A later Green/Fourier row sum can exceed Int64 even when each X entry fits.
+    # Widen before those products, preserving exact rationals and cyclotomics.
+    if q isa Union{Integer,Rational,Cyc}
+      res.scalar=map(x->x*big(1),res.scalar)
+    end
   else
     res.locsys=invpermute(l,p)
   end
